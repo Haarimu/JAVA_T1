@@ -1,0 +1,181 @@
+package logic;
+
+import exception.InvalidChoiceException;
+import java.util.Scanner;
+import model.CaseFile;
+import model.Evidence;
+import model.Post;
+
+public class InvestigationEngine {
+    private int score;
+
+    public InvestigationEngine() {
+        this.score = 0;
+    }
+
+    public int getScore() {
+        return score;
+    }
+
+    public void runCase(CaseFile caseFile, Scanner scanner) {
+        InvestigationBoard board = new InvestigationBoard(30);
+        int totalDays = caseFile.getTotalDays();
+
+        System.out.println("\n==============================================================");
+        System.out.printf("사건 #%d: %s%n", caseFile.getCaseNumber(), caseFile.getTitle());
+        System.out.printf("배경: %s | 의뢰인: %s | 기한: %d일%n",
+                caseFile.getSetting(), caseFile.getClientName(), totalDays);
+        System.out.println("브리핑: " + caseFile.getBriefing());
+        System.out.println("==============================================================");
+
+        for (int day = 1; day <= totalDays; day++) {
+            if (day < totalDays) {
+                playInvestigationDay(day, caseFile, board, scanner);
+            } else {
+                playFinalDay(day, caseFile, board, scanner);
+            }
+        }
+    }
+
+    private void playInvestigationDay(int day, CaseFile caseFile, InvestigationBoard board, Scanner scanner) {
+        int actionsLeft = 3;
+        System.out.printf("%n--- [ %d일차 수사 ] (남은 행동: %d회 | 현재 점수: %d점) ---%n",
+                day, actionsLeft, score);
+        printDailyEventMessage(day);
+
+        while (actionsLeft > 0) {
+            System.out.printf("%n[%d일차 | 행동 %d회 남음 | 점수 %d점]%n", day, actionsLeft, score);
+            System.out.println("1. 기록/증언 열람 및 키워드 단서 수집");
+            System.out.println("2. 수사 보드 보기 & 정렬");
+            System.out.println("3. 단서 2개 연결하기 (빨간 실 추리)");
+            System.out.println("4. 오늘 일과를 마치고 다음 날로 이동");
+            System.out.print("> 선택: ");
+
+            int choice = readIntInRange(scanner, 1, 4);
+            switch (choice) {
+                case 1:
+                    collectClue(day, caseFile, board, scanner);
+                    actionsLeft--;
+                    break;
+                case 2:
+                    System.out.print("정렬 기준 (1: 번호순, 2: 구분순, 3: 키워드순): ");
+                    int sortType = readIntInRange(scanner, 1, 3);
+                    board.printBoard(sortType);
+                    break;
+                case 3:
+                    connectClues(board, scanner);
+                    actionsLeft--;
+                    break;
+                case 4:
+                    System.out.println(day + "일차 수사를 마무리합니다.");
+                    return;
+                default:
+                    break;
+            }
+        }
+        System.out.println(day + "일차 행동 기회를 모두 사용해 다음 날로 넘어갑니다.");
+    }
+
+    private void printDailyEventMessage(int day) {
+        if (day == 1) {
+            System.out.println("[수신/안내] 에드먼드가 세 통의 편지와 10월 14일 발송 단서를 내놓았습니다.");
+        } else if (day == 2) {
+            System.out.println("[수신/안내] 발신인 탐문과 가게 장부 조사 중 '다섯 통' 기록과 숨겨진 편지 단서가 수면 위로 떠오릅니다.");
+        } else if (day == 3) {
+            System.out.println("[수신/안내] 옛 극장 신문과 전 주인 메모, 은제 새장 장식품이 약속의 실마리를 가리킵니다.");
+        }
+    }
+
+    private void collectClue(int day, CaseFile caseFile, InvestigationBoard board, Scanner scanner) {
+        System.out.println("\n[조사 자료]");
+        Post[] posts = caseFile.getPosts();
+        for (int i = 0; i < posts.length; i++) {
+            System.out.println(" - " + posts[i].toString());
+            System.out.println("   " + posts[i].getDetailSummary());
+        }
+
+        System.out.println("\n[수집할 키워드 단서 선택]");
+        Evidence[] list = caseFile.getEvidences();
+        for (int i = 0; i < list.length; i++) {
+            String dayHint = (list[i].getUnlockDay() <= day) ? "조사 가능" : (list[i].getUnlockDay() + "일차 이후 심화 단서");
+            System.out.printf("%d. [%s] 키워드 <%s> - %s (%s)%n",
+                    (i + 1), list[i].getOriginChannel(), list[i].getKeyword(), list[i].getDescription(), dayHint);
+        }
+        System.out.print("수집할 단서 번호를 입력하세요: ");
+        int idx = readIntInRange(scanner, 1, list.length) - 1;
+
+        Evidence target = list[idx];
+        if (board.addEvidence(target)) {
+            int gained = (target.getUnlockDay() <= day) ? 50 : 30;
+            score += gained;
+            System.out.printf("단서 <%s>를 수사 보드에 수집했습니다! (+%d점)%n", target.getKeyword(), gained);
+        } else {
+            System.out.println("이미 수집된 단서입니다.");
+        }
+    }
+
+    private void connectClues(InvestigationBoard board, Scanner scanner) {
+        board.printBoard(1);
+        if (board.getCollectedCount() < 2) {
+            System.out.println("연결하려면 최소 2개 이상의 단서를 수집해야 합니다.");
+            return;
+        }
+        System.out.print("첫 번째 단서 번호: ");
+        int id1 = readIntInRange(scanner, 1, 100);
+        System.out.print("두 번째 단서 번호: ");
+        int id2 = readIntInRange(scanner, 1, 100);
+
+        if (board.connect(id1, id2)) {
+            Evidence a = board.findById(id1);
+            Evidence b = board.findById(id2);
+            System.out.println("수사 보드에 빨간 실 연결선을 추가했습니다.");
+            System.out.println("검증: " + board.describeConnection(a, b));
+            if (board.verifyConnection(a, b)) {
+                score += 80;
+                System.out.println("핵심 단서 연결 보너스! (+80점)");
+            }
+        } else {
+            System.out.println("연결에 실패했습니다. 서로 다른 수집 완료 단서 번호를 입력해 주세요.");
+        }
+    }
+
+    private void playFinalDay(int day, CaseFile caseFile, InvestigationBoard board, Scanner scanner) {
+        System.out.printf("%n=== [ %d일차: 의뢰인(%s)에게 최종 진실 전달 ] ===%n", day, caseFile.getClientName());
+        board.printBoard(1);
+
+        String[] options = caseFile.getTruthOptions();
+        System.out.println("의뢰인에게 전달할 사건의 진실을 선택하세요:");
+        for (int i = 0; i < options.length; i++) {
+            System.out.printf("%d. %s%n", (i + 1), options[i]);
+        }
+        System.out.print("> 선택 번호: ");
+        int pick = readIntInRange(scanner, 1, options.length) - 1;
+
+        if (pick == caseFile.getCorrectTruthIndex()) {
+            score += 250;
+            System.out.println("\n[진실 도달] 단서들이 하나로 이어졌습니다! (+250점)");
+        } else {
+            System.out.println("\n[추리 재검토 필요] 단서들의 연결 고리를 다시 맞춰볼 여지가 있습니다.");
+        }
+        System.out.println("결말 해설: " + caseFile.getEndingSummary());
+        System.out.printf("최종 누적 점수: %d점 (수집 단서 %d개 / 연결선 %d개)%n",
+                score, board.getCollectedCount(), board.getLinkCount());
+    }
+
+    private int readIntInRange(Scanner scanner, int min, int max) {
+        while (true) {
+            String raw = scanner.nextLine().trim();
+            try {
+                int value = Integer.parseInt(raw);
+                if (value < min || value > max) {
+                    throw new InvalidChoiceException(min + "부터 " + max + " 사이의 번호를 입력해 주세요.");
+                }
+                return value;
+            } catch (NumberFormatException e) {
+                System.out.print("숫자만 입력해 주세요 (" + min + "~" + max + "): ");
+            } catch (InvalidChoiceException e) {
+                System.out.print(e.getMessage() + " 다시 입력: ");
+            }
+        }
+    }
+}
