@@ -8,6 +8,7 @@ import model.Post;
 
 public class InvestigationEngine {
     private int score;
+    private final InputValidator validator = new InputValidator();
 
     public InvestigationEngine() {
         this.score = 0;
@@ -39,17 +40,16 @@ public class InvestigationEngine {
 
     private void playInvestigationDay(int day, CaseFile caseFile, InvestigationBoard board, Scanner scanner) {
         int actionsLeft = 3;
-        System.out.printf("%n--- [ %d일차 수사 ] (남은 행동: %d회 | 현재 점수: %d점) ---%n",
-                day, actionsLeft, score);
+        printDayBanner(day, actionsLeft, board);
         printDailyEventMessage(day);
 
         while (actionsLeft > 0) {
-            System.out.printf("%n[%d일차 | 행동 %d회 남음 | 점수 %d점]%n", day, actionsLeft, score);
-            System.out.println("1. 기록/증언 열람 및 키워드 단서 수집");
-            System.out.println("2. 수사 보드 보기 & 정렬");
-            System.out.println("3. 단서 2개 연결하기 (빨간 실 추리)");
-            System.out.println("4. 오늘 일과를 마치고 다음 날로 이동");
-            System.out.print("> 선택: ");
+            printStatusBar(day, actionsLeft, board);
+            System.out.println("  1. 기록/증언 열람 및 키워드 단서 수집  [-1 행동]");
+            System.out.println("  2. 수사 보드 보기 & 정렬               [행동 소모 없음]");
+            System.out.println("  3. 단서 2개 연결하기 (빨간 실 추리)   [-1 행동]");
+            System.out.println("  4. 오늘 일과를 마치고 다음 날로 이동");
+            System.out.print("> 선택 (1~4): ");
 
             int choice = readIntInRange(scanner, 1, 4);
             switch (choice) {
@@ -58,7 +58,7 @@ public class InvestigationEngine {
                     actionsLeft--;
                     break;
                 case 2:
-                    System.out.print("정렬 기준 (1: 번호순, 2: 구분순, 3: 키워드순): ");
+                    System.out.print("> 정렬 기준 (1: 번호순, 2: 구분순, 3: 키워드순): ");
                     int sortType = readIntInRange(scanner, 1, 3);
                     board.printBoard(sortType);
                     break;
@@ -67,13 +67,38 @@ public class InvestigationEngine {
                     actionsLeft--;
                     break;
                 case 4:
-                    System.out.println(day + "일차 수사를 마무리합니다.");
+                    System.out.println("\n>> " + day + "일차 수사를 마무리하고 밤을 보냅니다.");
                     return;
                 default:
                     break;
             }
         }
-        System.out.println(day + "일차 행동 기회를 모두 사용해 다음 날로 넘어갑니다.");
+        System.out.println("\n>> " + day + "일차 행동 기회를 모두 소진했습니다. 다음 날로 넘어갑니다.");
+    }
+    private int readIntInRange(Scanner scanner, int min, int max) {
+        while (true) {
+            String raw = scanner.nextLine();
+            try {
+                return validator.parseChoiceInRange(raw, min, max);
+            } catch (NumberFormatException e) {
+                System.out.print("숫자만 입력해 주세요 (" + min + "~" + max + "): ");
+            } catch (InvalidChoiceException e) {
+                System.out.print(e.getMessage() + " 다시 입력: ");
+            }
+        }
+    }
+    private void printDayBanner(int day, int actionsLeft, InvestigationBoard board) {
+        System.out.println("\n==============================================================");
+        System.out.printf("  DAY %d / 4  |  초기 행동: %d회  |  단서: %d개  |  연결: %d개%n",
+                day, actionsLeft, board.getCollectedCount(), board.getLinkCount());
+        System.out.println("==============================================================");
+    }
+
+    private void printStatusBar(int day, int actionsLeft, InvestigationBoard board) {
+        System.out.println("\n--------------------------------------------------------------");
+        System.out.printf("  [ %d일차 | 남은 행동: %d회 | 점수: %d점 | 단서: %d개 | 연결: %d개 ]%n",
+                day, actionsLeft, score, board.getCollectedCount(), board.getLinkCount());
+        System.out.println("--------------------------------------------------------------");
     }
 
     private void printDailyEventMessage(int day) {
@@ -138,6 +163,18 @@ public class InvestigationEngine {
             System.out.println("연결에 실패했습니다. 서로 다른 수집 완료 단서 번호를 입력해 주세요.");
         }
     }
+    private int readPositiveId(Scanner scanner) {
+        while (true) {
+            String raw = scanner.nextLine();
+            try {
+                return validator.parsePositiveId(raw);
+            } catch (NumberFormatException e) {
+                System.out.print("단서 번호는 숫자로 입력해 주세요: ");
+            } catch (InvalidChoiceException e) {
+                System.out.print(e.getMessage() + " 다시 입력: ");
+            }
+        }
+    }
 
     private void playFinalDay(int day, CaseFile caseFile, InvestigationBoard board, Scanner scanner) {
         System.out.printf("%n=== [ %d일차: 의뢰인(%s)에게 최종 진실 전달 ] ===%n", day, caseFile.getClientName());
@@ -162,20 +199,4 @@ public class InvestigationEngine {
                 score, board.getCollectedCount(), board.getLinkCount());
     }
 
-    private int readIntInRange(Scanner scanner, int min, int max) {
-        while (true) {
-            String raw = scanner.nextLine().trim();
-            try {
-                int value = Integer.parseInt(raw);
-                if (value < min || value > max) {
-                    throw new InvalidChoiceException(min + "부터 " + max + " 사이의 번호를 입력해 주세요.");
-                }
-                return value;
-            } catch (NumberFormatException e) {
-                System.out.print("숫자만 입력해 주세요 (" + min + "~" + max + "): ");
-            } catch (InvalidChoiceException e) {
-                System.out.print(e.getMessage() + " 다시 입력: ");
-            }
-        }
-    }
 }
