@@ -107,6 +107,14 @@ public class InvestigationBoard implements Verifiable {
         if (a == null || b == null || id1 == id2 || linkCount >= linkStartIds.length) {
             return false;
         }
+        // 추가 코드: 이미 존재하는 연결인지 검사
+        for (int i = 0; i < linkCount; i++) {
+            if ((linkStartIds[i] == id1 && linkEndIds[i] == id2)
+                    || (linkStartIds[i] == id2 && linkEndIds[i] == id1)) {
+                return false;
+            }
+        }
+
         linkStartIds[linkCount] = id1;
         linkEndIds[linkCount] = id2;
         linkCount++;
