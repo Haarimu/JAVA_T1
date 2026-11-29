@@ -114,6 +114,7 @@ public class InvestigationBoard implements Verifiable {
                 return false;
             }
         }
+
         linkStartIds[linkCount] = id1;
         linkEndIds[linkCount] = id2;
         linkCount++;
