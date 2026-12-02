@@ -1,9 +1,15 @@
+
 package logic;
 
-import model.Evidence;
+
+import java.util.Set;
 
 public interface Verifiable {
-    boolean verifyConnection(Evidence a, Evidence b);
 
-    String describeConnection(Evidence a, Evidence b);
+    boolean verifyConnection(
+            String ruleId,
+            Set<String> selectedKeywords
+    );
+
+    String describeConnection(String ruleId);
 }

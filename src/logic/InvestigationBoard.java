@@ -1,62 +1,171 @@
 package logic;
 
 import model.Evidence;
+import java.util.*;
+
 
 public class InvestigationBoard implements Verifiable {
-    private final Evidence[] collected;
-    private int collectedCount;
+    // 수집한 증거 객체
+    private final Map<Integer, Evidence> collected
+            = new HashMap<>();
 
-    private final int[] linkStartIds;
-    private final int[] linkEndIds;
-    private int linkCount;
+    // 수집한 키워드 ID
+    private final Set<String> collectedKeywords
+            = new HashSet<>();
+
+    // 성공한 추리 조합 ID
+    private final Set<String> solvedConnections
+            = new HashSet<>();
+
+    // 증거별 획득 키워드
+    private final Map<Integer, Set<String>> evidenceKeywords
+            = new HashMap<>();
+
+    // 조합별 정답 키워드
+    private final Map<String, Set<String>> correctRules
+            = new HashMap<>();
+
+    // 조합별 추리 결과
+    private final Map<String, String> descriptions
+            = new HashMap<>();
 
     public InvestigationBoard(int capacity) {
-        this.collected = new Evidence[capacity];
-        this.collectedCount = 0;
-        this.linkStartIds = new int[capacity];
-        this.linkEndIds = new int[capacity];
-        this.linkCount = 0;
+        initializeEvidence();
+        initializeRules();
+    }
+
+    private void initializeEvidence() {
+
+        evidenceKeywords.put(1,
+            Set.of("K01", "K02", "K03"));
+
+        evidenceKeywords.put(2, Set.of("K04"));
+        evidenceKeywords.put(3, Set.of("K05"));
+        evidenceKeywords.put(4, Set.of("K06"));
+        evidenceKeywords.put(5, Set.of("K07"));
+        evidenceKeywords.put(6, Set.of("K08"));
+        evidenceKeywords.put(7, Set.of("K09"));
+        evidenceKeywords.put(8, Set.of("K10"));
+        evidenceKeywords.put(9, Set.of("K11"));
+        evidenceKeywords.put(10, Set.of("K12"));
+        evidenceKeywords.put(11, Set.of("K13"));
+        evidenceKeywords.put(12, Set.of("K14"));
+        evidenceKeywords.put(13, Set.of("K15"));
+        evidenceKeywords.put(14, Set.of("K16"));
+    }
+    private void initializeRules() {
+
+        addRule("C01",
+            Set.of("K01", "K02"),
+            "매년 동일한 날짜와 문장");
+
+        addRule("C02",
+            Set.of("K03", "K05"),
+            "복수의 발신인이 존재한다.");
+
+        addRule("C03",
+            Set.of("K06", "K07", "K08"),
+            "세 사람은 극장과 관련되어 있다.");
+
+        addRule("C04",
+            Set.of("K01", "K09"),
+            "마지막 공연 기념일");
+
+        addRule("C05",
+            Set.of("K04", "K10"),
+            "숨겨진 편지가 두 통 존재한다.");
+
+        addRule("C06",
+            Set.of("K11", "K12"),
+            "자기 발송과 보물 은폐 정황");
+
+        addRule("C07",
+            Set.of("K13", "K14"),
+            "기억을 보존하는 물건");
+
+        addRule("C08",
+            Set.of("K15", "K16"),
+            "새장 밑면의 누름 장치");
+    }
+
+    private void addRule(
+        String id,
+        Set<String> required,
+        String description) {
+
+        correctRules.put(id, required);
+        descriptions.put(id, description);
     }
 
     public boolean addEvidence(Evidence item) {
-        if (item == null || collectedCount >= collected.length) {
+
+        if (item == null) {
             return false;
         }
-        for (int i = 0; i < collectedCount; i++) {
-            if (collected[i].getId() == item.getId()) {
-                return false;
-            }
+
+        int id = item.getId();
+
+        // 기획에 등록되지 않은 증거인지 검사
+        if (!evidenceKeywords.containsKey(id)) {
+            return false;
         }
+
+        // 이미 수집한 증거인지 검사
+        if (collected.containsKey(id)) {
+            return false;
+        }
+
         item.collect();
-        collected[collectedCount++] = item;
+
+        // 증거 객체 저장
+        collected.put(id, item);
+
+        // 해당 증거의 키워드 획득
+        collectedKeywords.addAll(
+            evidenceKeywords.get(id)
+        );
+
         return true;
     }
 
     public int getCollectedCount() {
-        return collectedCount;
+        return collected.size();
     }
 
     public int getLinkCount() {
-        return linkCount;
+        return solvedConnections.size();
     }
 
     public Evidence findById(int id) {
-        for (int i = 0; i < collectedCount; i++) {
-            if (collected[i].getId() == id) {
-                return collected[i];
-            }
-        }
-        return null;
+        return collected.get(id);
     }
 
+    public boolean hasEvidence(int id) {
+        return collected.containsKey(id);
+    }
+
+    public boolean hasSolved(String ruleId) {
+        return solvedConnections.contains(ruleId);
+    }
+
+    public Set<String> getKeywords() {
+        return new TreeSet<>(collectedKeywords);
+    }
+
+
+
     // sortType: 1 = 단서번호순, 2 = 구분순, 3 = 키워드순
-    public void printBoard(int sortType) {
-        Evidence[] sorted = new Evidence[collectedCount];
-        System.arraycopy(collected, 0, sorted, 0, collectedCount);
+    public Evidence[] getSortedEvidence(int sortType) {
+
+        Evidence[] sorted = collected.values()
+                .toArray(new Evidence[0]);
 
         for (int i = 0; i < sorted.length - 1; i++) {
+
             for (int j = i + 1; j < sorted.length; j++) {
+
                 if (shouldSwap(sorted[i], sorted[j], sortType)) {
+
                     Evidence temp = sorted[i];
                     sorted[i] = sorted[j];
                     sorted[j] = temp;
@@ -64,30 +173,9 @@ public class InvestigationBoard implements Verifiable {
             }
         }
 
-        System.out.println("\n==================== [ 탐정 수사 보드 ] ====================");
-        if (collectedCount == 0) {
-            System.out.println("  수집된 단서가 없습니다. 키워드를 먼저 모아보세요.");
-        } else {
-            for (int i = 0; i < collectedCount; i++) {
-                System.out.println("  " + sorted[i].toString());
-            }
-        }
-
-        System.out.println("--------------- [ 연결선 (RED THREAD BOARD) ] ---------------");
-        if (linkCount == 0) {
-            System.out.println("  아직 빨간 실로 연결된 단서가 없습니다.");
-        } else {
-            for (int i = 0; i < linkCount; i++) {
-                Evidence a = findById(linkStartIds[i]);
-                Evidence b = findById(linkEndIds[i]);
-                String kwA = (a != null) ? a.getKeyword() : "";
-                String kwB = (b != null) ? b.getKeyword() : "";
-                System.out.printf("  [단서 #%d <%s>] ===( RED THREAD #%d )===> [단서 #%d <%s>]%n",
-                        linkStartIds[i], kwA, (i + 1), linkEndIds[i], kwB);
-            }
-        }
-        System.out.println("==============================================================");
+        return sorted;
     }
+
 
     private boolean shouldSwap(Evidence a, Evidence b, int sortType) {
         switch (sortType) {
@@ -100,41 +188,95 @@ public class InvestigationBoard implements Verifiable {
                 return a.getId() > b.getId();
         }
     }
+    public void printBoard(int sortType) {
 
-    public boolean connect(int id1, int id2) {
-        Evidence a = findById(id1);
-        Evidence b = findById(id2);
-        if (a == null || b == null || id1 == id2 || linkCount >= linkStartIds.length) {
-            return false;
-        }
-        // 추가 코드: 이미 존재하는 연결인지 검사
-        for (int i = 0; i < linkCount; i++) {
-            if ((linkStartIds[i] == id1 && linkEndIds[i] == id2)
-                    || (linkStartIds[i] == id2 && linkEndIds[i] == id1)) {
-                return false;
-            }
+        Evidence[] sorted = getSortedEvidence(sortType);
+
+        System.out.println("[탐정 수사 보드]");
+
+        for (Evidence item : sorted) {
+            System.out.println(item);
         }
 
-        linkStartIds[linkCount] = id1;
-        linkEndIds[linkCount] = id2;
-        linkCount++;
-        return true;
+        System.out.println("키워드: " + getKeywords());
+
+        System.out.println(
+            "성공한 조합: " + solvedConnections);
+    }
+
+    public CombineResult connect(
+            String ruleId,
+            Set<String> selectedKeywords) {
+
+        if (selectedKeywords == null
+                || !correctRules.containsKey(ruleId)) {
+
+            return CombineResult.WRONG;
+        }
+
+        // 미수집 키워드 사용 방지
+        if (!collectedKeywords.containsAll(selectedKeywords)) {
+
+            return CombineResult.NOT_COLLECTED;
+        }
+
+        // 정답 조합인지 검사
+        if (!verifyConnection(ruleId, selectedKeywords)) {
+
+            return CombineResult.WRONG;
+        }
+
+        // 이미 성공한 조합인지 검사
+        if (!solvedConnections.add(ruleId)) {
+
+            return CombineResult.ALREADY_SOLVED;
+        }
+
+        return CombineResult.SUCCESS;
     }
 
     @Override
-    public boolean verifyConnection(Evidence a, Evidence b) {
-        if (a == null || b == null) {
+    public boolean verifyConnection(
+            String ruleId,
+            Set<String> selectedKeywords) {
+
+        Set<String> required = correctRules.get(ruleId);
+
+        if (required == null || selectedKeywords == null) {
             return false;
         }
-        // TODO: 시나리오별 핵심 연결 쌍 규칙 정교화 (예: 장부(5통) + 숨겨진 편지(2통), 신문(10/14) + 새장)
-        return a.isKeyClue() && b.isKeyClue();
+
+        if (!collectedKeywords.containsAll(selectedKeywords)) {
+            return false;
+        }
+
+        return required.equals(selectedKeywords);
     }
 
     @Override
-    public String describeConnection(Evidence a, Evidence b) {
-        if (verifyConnection(a, b)) {
-            return "핵심 단서끼리 맞물렸습니다! 숨겨진 정황에 한 걸음 다가갔습니다.";
-        }
-        return "연결선은 그어졌지만, 아직 결정적인 모순/핵심 단서 조합으로 확인되지 않았습니다.";
+    public String describeConnection(String ruleId) {
+
+        return descriptions.getOrDefault(
+            ruleId,
+            "존재하지 않는 추리 조합입니다."
+        );
     }
+
+    public int getInvestigationScore() {
+
+        return collected.size() * 2
+            + solvedConnections.size() * 4;
+    }
+
+    public Map<String, Set<String>> getSolvedConnections() {
+
+        Map<String, Set<String>> result = new TreeMap<>();
+
+        for (String id : solvedConnections) {
+
+            result.put(id, correctRules.get(id));
+        }
+
+        return result;
+        }
 }

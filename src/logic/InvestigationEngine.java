@@ -5,6 +5,8 @@ import java.util.Scanner;
 import model.CaseFile;
 import model.Evidence;
 import model.Post;
+import java.util.Set;
+import java.util.HashSet;
 
 public class InvestigationEngine {
     private int score;
@@ -139,30 +141,65 @@ public class InvestigationEngine {
         }
     }
 
-    private void connectClues(InvestigationBoard board, Scanner scanner) {
+
+    private void connectClues(
+            InvestigationBoard board, Scanner scanner) {
+
         board.printBoard(1);
-        if (board.getCollectedCount() < 2) {
-            System.out.println("연결하려면 최소 2개 이상의 단서를 수집해야 합니다.");
+
+        if (board.getKeywords().size() < 2) {
+            System.out.println("키워드를 2개 이상 수집해야 합니다.");
             return;
         }
-        System.out.print("첫 번째 단서 번호: ");
-        int id1 = readIntInRange(scanner, 1, 100);
-        System.out.print("두 번째 단서 번호: ");
-        int id2 = readIntInRange(scanner, 1, 100);
 
-        if (board.connect(id1, id2)) {
-            Evidence a = board.findById(id1);
-            Evidence b = board.findById(id2);
-            System.out.println("수사 보드에 빨간 실 연결선을 추가했습니다.");
-            System.out.println("검증: " + board.describeConnection(a, b));
-            if (board.verifyConnection(a, b)) {
-                score += 80;
-                System.out.println("핵심 단서 연결 보너스! (+80점)");
+        System.out.print("조합 번호 입력 (C01~C08): ");
+        String ruleId = scanner.nextLine().trim().toUpperCase();
+
+        System.out.print("연결할 키워드 개수 (2~3개): ");
+        int count = readIntInRange(scanner, 2, 3);
+
+        Set<String> selectedKeywords = new HashSet<>();
+
+        for (int i = 0; i < count; i++) {
+
+            System.out.print((i + 1) + "번째 키워드 ID: ");
+
+            String keyword =
+                    scanner.nextLine().trim().toUpperCase();
+
+            if (!selectedKeywords.add(keyword)) {
+                System.out.println("같은 키워드는 중복 선택할 수 없습니다.");
+                return;
             }
-        } else {
-            System.out.println("연결에 실패했습니다. 서로 다른 수집 완료 단서 번호를 입력해 주세요.");
+        }
+
+        CombineResult result =
+                board.connect(ruleId, selectedKeywords);
+
+        switch (result) {
+
+            case SUCCESS:
+                score += 4;
+                System.out.println(
+                        board.describeConnection(ruleId));
+                System.out.println("추리 성공! (+4점)");
+                break;
+
+            case ALREADY_SOLVED:
+                System.out.println("이미 성공한 조합입니다.");
+                break;
+
+            case NOT_COLLECTED:
+                System.out.println("수집하지 않은 키워드입니다.");
+                break;
+
+            case WRONG:
+                System.out.println("올바른 조합이 아닙니다.");
+                break;
         }
     }
+
+
     private int readPositiveId(Scanner scanner) {
         while (true) {
             String raw = scanner.nextLine();
