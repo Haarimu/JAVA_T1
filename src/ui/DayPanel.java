@@ -101,15 +101,28 @@ public class DayPanel extends JPanel {
             }
         });
 
-        // TODO: 추후 InvestigationEngine 메서드와 연결
         btnInspect.addActionListener(e -> {
             String selected = actionList.getSelectedValue();
             if (selected == null) {
                 gameFrame.appendLog("먼저 조사할 항목을 선택해 주세요.");
                 return;
             }
-            detailArea.setText("[" + selected + "] 조사 결과(임시 표시)\n- 관련 단서와 키워드가 수사 보드에 반영됩니다.");
-            gameFrame.appendLog(currentDay + "일차 조사 실행: " + selected);
+
+            // "E01 - ..." 에서 숫자 1~14 추출
+            int evidenceId = Integer.parseInt(selected.substring(1, 3));
+            model.Evidence item = new model.Evidence(
+                    evidenceId, "단서", selected, selected, selected, currentDay, true
+            );
+
+            boolean added = gameFrame.getBoard().addEvidence(item);
+            if (added) {
+                detailArea.setText("[" + selected + "] 조사 완료!\n획득 키워드: " + gameFrame.getBoard().getKeywords());
+                gameFrame.appendLog(currentDay + "일차 증거 수집 (+2점): " + selected);
+            } else {
+                detailArea.setText("[" + selected + "] 이미 수집한 증거입니다.");
+                gameFrame.appendLog("이미 수집한 증거입니다: " + selected);
+            }
+            gameFrame.refreshAllAfterAction(currentDay);
         });
 
         btnCageProbe.addActionListener(e -> {

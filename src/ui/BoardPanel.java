@@ -14,9 +14,15 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.ListSelectionModel;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+import logic.CombineResult;
+import logic.InvestigationBoard;
 
 public class BoardPanel extends JPanel {
     private final GameFrame gameFrame;
+    private InvestigationBoard board;
 
     private final JComboBox<String> ruleCombo = new JComboBox<>(new String[]{
             "C01 - 반복 규칙?",
@@ -28,6 +34,29 @@ public class BoardPanel extends JPanel {
             "C07 - 새장과 약속의 관계?",
             "C08 - 열쇠 찾는 방법?"
     });
+
+    private static final Map<String, String> KEYWORD_LABELS = Map.ofEntries(
+            Map.entry("K01", "K01 - 10월 14일"),
+            Map.entry("K02", "K02 - 동일 문장"),
+            Map.entry("K03", "K03 - 다른 필체"),
+            Map.entry("K04", "K04 - 편지 세 통"),
+            Map.entry("K05", "K05 - 다른 발신 기록"),
+            Map.entry("K06", "K06 - 무대 소품"),
+            Map.entry("K07", "K07 - 무대 시계"),
+            Map.entry("K08", "K08 - 공연 관람"),
+            Map.entry("K09", "K09 - 10월 14일 마지막 공연"),
+            Map.entry("K10", "K10 - 수령 기록 다섯 통"),
+            Map.entry("K11", "K11 - 에드먼드의 자기 발송"),
+            Map.entry("K12", "K12 - 보물·열쇠·비공개"),
+            Map.entry("K13", "K13 - 은제 새장 인수"),
+            Map.entry("K14", "K14 - 전 주인의 순번과 추억"),
+            Map.entry("K15", "K15 - 가는 막대 누름 장치"),
+            Map.entry("K16", "K16 - 받침대 밑면 구멍")
+    );
+
+    private String formatKeyword(String code) {
+        return KEYWORD_LABELS.getOrDefault(code, code);
+    }
 
     private final DefaultListModel<String> keywordModel = new DefaultListModel<>();
     private final JList<String> keywordList = new JList<>(keywordModel);
@@ -84,19 +113,61 @@ public class BoardPanel extends JPanel {
     private void bindEvents() {
         btnClearSelection.addActionListener(e -> keywordList.clearSelection());
 
-        // TODO: 추후 InvestigationBoard / InvestigationEngine 조합 메서드와 연결
         btnCombine.addActionListener(e -> {
-            String selectedRule = (String) ruleCombo.getSelectedItem();
+            String selectedRuleItem = (String) ruleCombo.getSelectedItem();
             List<String> picked = keywordList.getSelectedValuesList();
-            if (picked.isEmpty()) {
-                resultArea.setText("조합할 키워드를 1개 이상 선택해 주세요.");
+
+            if (selectedRuleItem == null || picked.isEmpty()) {
+                resultArea.setText("조합할 문제와 키워드를 선택해 주세요.");
                 return;
             }
-            String msg = "문제: " + selectedRule + "\n선택 키워드: " + picked
-                    + "\n\n[임시 안내] 로직 연결 후 정답 여부·점수(+4점)·해금 결과가 여기에 표시됩니다.";
-            resultArea.setText(msg);
-            gameFrame.appendLog("조합 시도: " + selectedRule + " / " + picked);
+
+            if (board == null) {
+                resultArea.setText("아직 InvestigationBoard가 연결되지 않았습니다.");
+                return;
+            }
+
+            String ruleId = extractCodePrefix(selectedRuleItem); // 예: "C01 - 반복 규칙?" -> "C01"
+            Set<String> selectedIds = new LinkedHashSet<>();
+            for (String item : picked) {
+                selectedIds.add(extractCodePrefix(item)); // 예: "K01 - 10월 14일" -> "K01"
+            }
+
+            CombineResult result = board.connect(ruleId, selectedIds);
+            handleCombineResult(ruleId, selectedIds, result);
         });
+    }
+    private String extractCodePrefix(String displayText) {
+        int dashIdx = displayText.indexOf(" - ");
+        String code = (dashIdx > 0) ? displayText.substring(0, dashIdx) : displayText;
+        return code.trim().toUpperCase();
+    }
+
+    private void handleCombineResult(String ruleId, Set<String> selectedIds, CombineResult result) {
+        String feedback;
+        switch (result) {
+            case SUCCESS:
+                feedback = "[성공 +4점] " + ruleId + " 해결!\n" + board.describeConnection(ruleId);
+                break;
+            case ALREADY_SOLVED:
+                feedback = "[이미 해결됨] " + ruleId + " 조합은 이미 완료했습니다. (중복 점수 없음)";
+                break;
+            case NOT_COLLECTED:
+                feedback = "[미수집 키워드] 아직 획득하지 않은 키워드가 포함되어 있습니다: " + selectedIds;
+                break;
+            case WRONG:
+            default:
+                feedback = "[오답] " + ruleId + "에 맞는 키워드 조합이 아닙니다: " + selectedIds;
+                break;
+        }
+        List<String> readablePicked = new java.util.ArrayList<>();
+        for (String id : selectedIds) {
+            readablePicked.add(formatKeyword(id));
+        }
+
+        resultArea.setText(feedback + "\n\n현재 해결한 조합: " + board.getSolvedConnections().keySet());
+        gameFrame.appendLog(ruleId + " 조합 시도 " + selectedIds + " -> " + result);
+        gameFrame.updateStatus(4, 4, board.getInvestigationScore()); // 또는 현재 day 전달
     }
 
     public void loadSampleKeywords() {
@@ -123,5 +194,20 @@ public class BoardPanel extends JPanel {
             }
         }
         resultArea.setText(solvedSummary != null ? solvedSummary : "");
+    }
+    public void setBoard(InvestigationBoard board) {
+        this.board = board;
+        refreshFromBoard();
+    }
+
+    public void refreshFromBoard() {
+        if (board == null) {
+            return;
+        }
+        keywordModel.clear();
+        for (String kw : board.getKeywords()) {
+            keywordModel.addElement(formatKeyword(kw));
+        }
+        resultArea.setText("해결한 조합: " + board.getSolvedConnections().keySet());
     }
 }

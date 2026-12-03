@@ -24,6 +24,7 @@ public class GameFrame extends JFrame {
     private final BoardPanel boardPanel = new BoardPanel(this);
     private final TruthPanel truthPanel = new TruthPanel(this);
     private final EndingPanel endingPanel = new EndingPanel(this);
+    private final logic.InvestigationBoard board = new logic.InvestigationBoard(30);
 
     private final JLabel statusLabel = new JLabel("DAY 1 / 4  |  점수: 0점", SwingConstants.LEFT);
     private final JTextArea logArea = new JTextArea(6, 50);
@@ -34,6 +35,7 @@ public class GameFrame extends JFrame {
         setSize(900, 620);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout(8, 8));
+        boardPanel.setBoard(board);
 
         add(createTopBar(), BorderLayout.NORTH);
         add(createCenterCards(), BorderLayout.CENTER);
@@ -113,5 +115,13 @@ public class GameFrame extends JFrame {
             logArea.append("\n" + message);
         }
         logArea.setCaretPosition(logArea.getDocument().getLength());
+    }
+    public logic.InvestigationBoard getBoard() {
+        return board;
+    }
+
+    public void refreshAllAfterAction(int currentDay) {
+        updateStatus(currentDay, 4, board.getInvestigationScore());
+        boardPanel.refreshFromBoard();
     }
 }
