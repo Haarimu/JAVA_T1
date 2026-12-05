@@ -18,9 +18,7 @@ public class EndingPanel extends JPanel {
     private final JTextArea endingBodyArea = new JTextArea(12, 50);
     private final JPanel photoPanel = new JPanel(new BorderLayout());
     private final JLabel photoLabel = new JLabel("진엔딩 단체사진/설명 영역 (진엔딩 시 표시)", SwingConstants.CENTER);
-
-    private final JButton btnBackToDay = new JButton("조사 화면 보기");
-    private final JButton btnRestart = new JButton("처음부터 다시 하기");
+    private final JButton btnRetryTruth = new JButton("다시 추리");
 
     public EndingPanel(GameFrame gameFrame) {
         this.gameFrame = gameFrame;
@@ -32,7 +30,7 @@ public class EndingPanel extends JPanel {
         add(createBottomPanel(), BorderLayout.SOUTH);
 
         photoPanel.setVisible(false);
-        //bindEvents();
+        bindEvents();
         showEnding("결말 판정 전", "최종 추리를 제출하면 엔딩 결과가 이곳에 표시됩니다.", false, null);
     }
 
@@ -63,20 +61,15 @@ public class EndingPanel extends JPanel {
 
     private JPanel createBottomPanel() {
         JPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
-        bottom.add(btnBackToDay);
-        bottom.add(btnRestart);
+        bottom.add(btnRetryTruth);
         return bottom;
     }
 
-    /*private void bindEvents() {
-        btnBackToDay.addActionListener(e -> gameFrame.showCard(GameFrame.CARD_DAY));
-
-        // TODO: 추후 엔진 초기화/재시작 메서드와 연결
-        btnRestart.addActionListener(e -> {
-            gameFrame.appendLog("새 수사를 시작하도록 초기화가 요청되었습니다. (엔진 연동 예정)");
-            gameFrame.showCard(GameFrame.CARD_DAY);
+    private void bindEvents() {
+        btnRetryTruth.addActionListener(e -> {
+            gameFrame.retryFinalTruth();
         });
-    }*/
+    }
 
     public void showEnding(String title, String body, boolean isTrueEnding, String photoCaption) {
         endingTitleLabel.setText(title != null ? title : "엔딩");
