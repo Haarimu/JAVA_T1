@@ -32,7 +32,7 @@ public class EndingPanel extends JPanel {
         add(createBottomPanel(), BorderLayout.SOUTH);
 
         photoPanel.setVisible(false);
-        bindEvents();
+        //bindEvents();
         showEnding("결말 판정 전", "최종 추리를 제출하면 엔딩 결과가 이곳에 표시됩니다.", false, null);
     }
 
@@ -68,7 +68,7 @@ public class EndingPanel extends JPanel {
         return bottom;
     }
 
-    private void bindEvents() {
+    /*private void bindEvents() {
         btnBackToDay.addActionListener(e -> gameFrame.showCard(GameFrame.CARD_DAY));
 
         // TODO: 추후 엔진 초기화/재시작 메서드와 연결
@@ -76,7 +76,7 @@ public class EndingPanel extends JPanel {
             gameFrame.appendLog("새 수사를 시작하도록 초기화가 요청되었습니다. (엔진 연동 예정)");
             gameFrame.showCard(GameFrame.CARD_DAY);
         });
-    }
+    }*/
 
     public void showEnding(String title, String body, boolean isTrueEnding, String photoCaption) {
         endingTitleLabel.setText(title != null ? title : "엔딩");

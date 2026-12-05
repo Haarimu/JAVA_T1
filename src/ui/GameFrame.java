@@ -11,37 +11,46 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
+import logic.InvestigationBoard;
 
 public class GameFrame extends JFrame {
-    public static final String CARD_DAY = "DAY";
+    public static final String CARD_ROOM = "ROOM";
+    public static final String CARD_INSPECT = "INSPECT";
     public static final String CARD_BOARD = "BOARD";
     public static final String CARD_TRUTH = "TRUTH";
     public static final String CARD_ENDING = "ENDING";
 
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel cardPanel = new JPanel(cardLayout);
-    private final DayPanel dayPanel = new DayPanel(this);
+
+    private final InvestigationBoard board = new InvestigationBoard(30);
+
+    private final MainRoomPanel roomPanel = new MainRoomPanel(this);
+    private final InspectPanel inspectPanel = new InspectPanel(this);
     private final BoardPanel boardPanel = new BoardPanel(this);
     private final TruthPanel truthPanel = new TruthPanel(this);
     private final EndingPanel endingPanel = new EndingPanel(this);
-    private final logic.InvestigationBoard board = new logic.InvestigationBoard(30);
 
     private final JLabel statusLabel = new JLabel("DAY 1 / 4  |  점수: 0점", SwingConstants.LEFT);
     private final JTextArea logArea = new JTextArea(6, 50);
+
+    private int currentDay = 1;
 
     public GameFrame() {
         setTitle("네 번째 편지는 도착하지 않았다");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(900, 620);
+        setResizable(false);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout(8, 8));
-        boardPanel.setBoard(board);
 
         add(createTopBar(), BorderLayout.NORTH);
         add(createCenterCards(), BorderLayout.CENTER);
         add(createBottomLogPanel(), BorderLayout.SOUTH);
 
-        showCard(CARD_DAY);
+        boardPanel.setBoard(board);
+        refreshAllAfterAction();
+        showCard(CARD_ROOM);
     }
 
     private JPanel createTopBar() {
@@ -52,17 +61,17 @@ public class GameFrame extends JFrame {
         top.add(statusLabel, BorderLayout.WEST);
 
         JPanel navButtons = new JPanel();
-        JButton btnDay = new JButton("조사");
+        JButton btnRoom = new JButton("메인");
         JButton btnBoard = new JButton("추리 보드");
         JButton btnTruth = new JButton("최종 추리");
         JButton btnEnding = new JButton("엔딩");
 
-        btnDay.addActionListener(e -> showCard(CARD_DAY));
+        btnRoom.addActionListener(e -> showCard(CARD_ROOM));
         btnBoard.addActionListener(e -> showCard(CARD_BOARD));
         btnTruth.addActionListener(e -> showCard(CARD_TRUTH));
         btnEnding.addActionListener(e -> showCard(CARD_ENDING));
 
-        navButtons.add(btnDay);
+        navButtons.add(btnRoom);
         navButtons.add(btnBoard);
         navButtons.add(btnTruth);
         navButtons.add(btnEnding);
@@ -71,24 +80,18 @@ public class GameFrame extends JFrame {
         return top;
     }
 
+
     private JPanel createCenterCards() {
         cardPanel.setBorder(BorderFactory.createEmptyBorder(4, 12, 4, 12));
-        cardPanel.add(dayPanel, CARD_DAY);
+        cardPanel.add(roomPanel, CARD_ROOM);
+        cardPanel.add(inspectPanel, CARD_INSPECT);
         cardPanel.add(boardPanel, CARD_BOARD);
         cardPanel.add(truthPanel, CARD_TRUTH);
         cardPanel.add(endingPanel, CARD_ENDING);
-
         return cardPanel;
     }
 
-    private JPanel createPlaceholderPanel(String text) {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setBorder(BorderFactory.createTitledBorder("화면 영역"));
-        JLabel label = new JLabel(text, SwingConstants.CENTER);
-        label.setFont(new Font("SansSerif", Font.PLAIN, 15));
-        panel.add(label, BorderLayout.CENTER);
-        return panel;
-    }
+
 
     private JPanel createBottomLogPanel() {
         JPanel bottom = new JPanel(new BorderLayout());
@@ -101,7 +104,34 @@ public class GameFrame extends JFrame {
     }
 
     public void showCard(String cardName) {
+        if (CARD_ROOM.equals(cardName)) {
+            roomPanel.refreshRoom();
+        } else if (CARD_BOARD.equals(cardName)) {
+            boardPanel.refreshFromBoard();
+        }
         cardLayout.show(cardPanel, cardName);
+    }
+    public void openDayInvestigation(String itemLabel) {
+        inspectPanel.openItem(itemLabel, currentDay);
+        showCard(CARD_INSPECT);
+        appendLog(currentDay + "일차 단서 화면 진입: " + itemLabel);
+    }
+
+    public InvestigationBoard getBoard() {
+        return board;
+    }
+
+    public int getCurrentDay() {
+        return currentDay;
+    }
+
+    public void setCurrentDay(int currentDay) {
+        this.currentDay = currentDay;
+    }
+
+    public void refreshAllAfterAction() {
+        updateStatus(currentDay, 4, board.getInvestigationScore());
+        boardPanel.refreshFromBoard();
     }
 
     public void updateStatus(int day, int totalDays, int score) {
@@ -115,13 +145,5 @@ public class GameFrame extends JFrame {
             logArea.append("\n" + message);
         }
         logArea.setCaretPosition(logArea.getDocument().getLength());
-    }
-    public logic.InvestigationBoard getBoard() {
-        return board;
-    }
-
-    public void refreshAllAfterAction(int currentDay) {
-        updateStatus(currentDay, 4, board.getInvestigationScore());
-        boardPanel.refreshFromBoard();
     }
 }
