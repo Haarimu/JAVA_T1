@@ -4,18 +4,38 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import javax.swing.*;
-import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
 import java.awt.RenderingHints;
+import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.SwingConstants;
 
 public class IntroPanel extends JPanel {
+    // 팝업(브리핑)에 보여줄 안내문. 기존 시작 화면에 있던 내용 그대로.
+    private static final String BRIEFING_TEXT =
+            "[사건 배경]\n"
+                    + "안개가 자주 내려앉는 오래된 항구 도시, 그 골목 안쪽에는 세월의 흔적이 쌓인 작은 골동품 가게가 있습니다.\n"
+                    + "가게 주인 '에드먼드'는 최근 몇 년간 매년 10월 14일마다 정체불명의 편지를 받아왔다고 말합니다.\n"
+                    + "기묘한 점은 매년 발신인 이름과 필체가 모두 다른데도, 봉투 속 문장만큼은 똑같다는 것입니다.\n\n"
+                    + "  \"그 물건은 아직 그곳에 있습니까?\"\n\n"
+                    + "단순한 장난이라기엔 너무나 규칙적이었던 편지의 행방.\n"
+                    + "그리고 올해, 어째서인지 네 번째 편지는 도착하지 않았습니다.\n"
+                    + "결국 이 기묘한 편지들의 정체에 의문을 품은 에드먼드는 탐정인 당신에게 사건을 의뢰했습니다.\n\n"
+                    + "------------------------------------------------------------\n"
+                    + "[수사 진행 안내]\n"
+                    + "1. 현장 조사 (1~4일차): 메인 화면에서 단서 항목을 클릭해 편지와 기록을 살펴보세요.\n"
+                    + "2. 단서 수집: 문서 속 핵심 구절에 마우스를 올리면 밑줄이 생깁니다. 클릭해서 증거와 키워드를 모으세요.\n"
+                    + "3. 추리 보드: 모은 키워드를 조합해 사건의 숨은 연결고리를 밝혀내세요.\n"
+                    + "4. 최종 추리: 4일차 수사를 마친 뒤 네 가지 질문에 답해 진실에 도달하세요.";
+
     private final GameFrame gameFrame;
-    private final JButton btnStart = new JButton("수사 시작하기 →");
+    private final JButton btnIntro = new JButton("게임 시작하기");      // 1단계: 브리핑 팝업을 띄움
+    private final JButton btnStart = new JButton("수사 시작하기 →");    // 2단계: 팝업을 닫은 뒤에만 보임
     private Image backgroundImage;
 
     public IntroPanel(GameFrame gameFrame) {
@@ -41,66 +61,48 @@ public class IntroPanel extends JPanel {
         header.add(titleLabel, BorderLayout.NORTH);
         header.add(subTitleLabel, BorderLayout.SOUTH);
 
-        JTextArea storyArea = new JTextArea();
-        storyArea.setEditable(false);
-        storyArea.setLineWrap(true);
-        storyArea.setWrapStyleWord(true);
-        storyArea.setFont(new Font("SansSerif", Font.PLAIN, 14));
-        storyArea.setMargin(new java.awt.Insets(16, 20, 16, 20));
-        storyArea.setOpaque(true);
-        storyArea.setBackground(new Color(34, 21, 12, 220));
-        storyArea.setForeground(new Color(244, 231, 204));
-        storyArea.setCaretColor(new Color(244, 231, 204));
-        storyArea.setText(
-                "[사건 배경]\n"
-                        + "안개가 자주 내려앉는 오래된 항구 도시, 그 골목 안쪽에는 세월의 흔적이 쌓인 작은 골동품 가게가 있습니다.\n"
-                        + "가게 주인 '에드먼드'는 최근 몇 년간 매년 10월 14일마다 정체불명의 편지를 받아왔다고 말합니다.\n"
-                        + "기묘한 점은 매년 발신인 이름과 필체가 모두 다른데도, 봉투 속 문장만큼은 똑같다는 것입니다.\n\n"
-                        + "  \"그 물건은 아직 그곳에 있습니까?\"\n\n"
-                        + "단순한 장난이라기엔 너무나 규칙적이었던 편지의 행방.\n"
-                        + "그리고 올해, 어째서인지 네 번째 편지는 도착하지 않았습니다.\n"
-                        + "결국 이 기묘한 편지들의 정체에 의문을 품은 에드먼드는 탐정인 당신에게 사건을 의뢰했습니다.\n "
-                        + "------------------------------------------------------------\n"
-                        + "[수사 진행 안내]\n"
-                        + "1. 현장 조사 (1~4일차): 메인 화면에서 단서 항목을 클릭해 편지와 기록을 살펴보세요.\n"
-                        + "2. 단서 수집: 문서 속 핵심 구절에 마우스를 올리면 밑줄이 생깁니다. 클릭해서 증거와 키워드를 모으세요.\n"
-                        + "3. 추리 보드: 모은 키워드를 조합해 사건의 숨은 연결고리를 밝혀내세요.\n"
-                        + "4. 최종 추리: 4일차 수사를 마친 뒤 네 가지 질문에 답해 진실에 도달하세요."
-        );
+        // 안내문이 팝업으로 빠진 자리: 분위기용 문구 (필요 없으면 이 라벨과 add(quote...)를 지우면 됨)
+        JLabel quote = new JLabel("\"그 물건은 아직 그곳에 있습니까?\"", SwingConstants.CENTER);
+        quote.setFont(new Font("Serif", Font.ITALIC, 24));
+        quote.setForeground(new Color(238, 220, 180));
 
-        JScrollPane scrollPane = new JScrollPane(storyArea);
-        scrollPane.setOpaque(false);
-        scrollPane.getViewport().setOpaque(false);
-        scrollPane.setBorder(BorderFactory.createTitledBorder(
-                BorderFactory.createLineBorder(new Color(176, 132, 72), 1),
-                "사건 의뢰서 및 수사 가이드",
-                0,
-                0,
-                new Font("SansSerif", Font.BOLD, 12),
-                new Color(238, 208, 152)
-        ));
+        styleMainButton(btnIntro);
+        styleMainButton(btnStart);
+        btnStart.setVisible(false);   // 브리핑을 읽기 전에는 숨김
 
-        btnStart.setFont(new Font("SansSerif", Font.BOLD, 15));
-        btnStart.setBackground(new Color(246, 228, 192));
-        btnStart.setForeground(new Color(42, 25, 13));
-        btnStart.setFocusPainted(false);
-        btnStart.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(196, 148, 72), 2),
-                BorderFactory.createEmptyBorder(8, 24, 8, 24)
-        ));
-
+        // FlowLayout은 보이지 않는 버튼은 자리를 차지하지 않아서, 두 버튼이 같은 자리에 번갈아 나온다.
         JPanel bottom = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 6));
         bottom.setOpaque(false);
+        bottom.add(btnIntro);
         bottom.add(btnStart);
 
         add(header, BorderLayout.NORTH);
-        add(scrollPane, BorderLayout.CENTER);
+        add(quote, BorderLayout.CENTER);
         add(bottom, BorderLayout.SOUTH);
+
+        btnIntro.addActionListener(e -> {
+            BriefingDialog.show(this, BRIEFING_TEXT);   // 확인 버튼을 누를 때까지 여기서 멈춤
+            btnIntro.setVisible(false);
+            btnStart.setVisible(true);
+            bottom.revalidate();
+            bottom.repaint();
+        });
 
         btnStart.addActionListener(e -> {
             gameFrame.appendLog("의뢰서를 확인하고 1일차 현장 수사를 시작합니다.");
             gameFrame.showCard(GameFrame.CARD_ROOM);
         });
+    }
+
+    private void styleMainButton(JButton btn) {
+        btn.setFont(new Font("SansSerif", Font.BOLD, 15));
+        btn.setBackground(new Color(246, 228, 192));
+        btn.setForeground(new Color(42, 25, 13));
+        btn.setFocusPainted(false);
+        btn.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(196, 148, 72), 2),
+                BorderFactory.createEmptyBorder(8, 24, 8, 24)
+        ));
     }
 
     @Override
