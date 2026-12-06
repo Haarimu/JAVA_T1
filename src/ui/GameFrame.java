@@ -189,7 +189,7 @@ public class GameFrame extends JFrame {
             }
         }
 
-        int truthScore = correctCount * 5;
+        int truthScore = correctCount * 10;
         int totalScore = board.getInvestigationScore() + truthScore;
         updateStatus(currentDay, 4, totalScore);
 
