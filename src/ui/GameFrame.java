@@ -181,7 +181,7 @@ public class GameFrame extends JFrame {
         showCard(CARD_ROOM);
     }
     public void submitFinalTruth(java.util.List<Integer> selectedIndices) {
-        int[] answers = {1, 1, 0, 3}; // Q1: B, Q2: B, Q3: A, Q4: D
+        int[] answers = {1, 2, 0, 3}; // Q1: B, Q2: C, Q3: A, Q4: D
         int correctCount = 0;
         for (int i = 0; i < answers.length && i < selectedIndices.size(); i++) {
             if (selectedIndices.get(i) == answers[i]) {
