@@ -169,6 +169,7 @@ public class InspectPanel extends JPanel {
     private final JLabel hintLabel = new JLabel("문서 속 핵심 구절에 마우스를 올리면 밑줄이 표시됩니다. 클릭해서 단서를 수집하세요.");
     private final JTextPane clueTextPane = new JTextPane();
     private final JButton btnBackToRoom = new JButton("메인으로 돌아가기");
+    private final JButton btnBackToLetters = new JButton("편지 세 통으로");
 
     private final List<HotspotSpan> currentSpans = new ArrayList<>();
     private HotspotSpan hoveredSpan = null;
@@ -223,9 +224,25 @@ public class InspectPanel extends JPanel {
                 BorderFactory.createLineBorder(new Color(184, 136, 72), 2),
                 BorderFactory.createEmptyBorder(6, 14, 6, 14)
         ));
+
+        btnBackToLetters.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btnBackToLetters.setBackground(new Color(246, 232, 202));
+        btnBackToLetters.setForeground(new Color(42, 26, 14));
+        btnBackToLetters.setFocusPainted(false);
+        btnBackToLetters.setContentAreaFilled(false);
+        btnBackToLetters.setOpaque(true);
+        btnBackToLetters.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btnBackToLetters.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(184, 136, 72), 2),
+                BorderFactory.createEmptyBorder(6, 14, 6, 14)
+        ));
+        btnBackToLetters.setVisible(false);
+        btnBackToLetters.addActionListener(e -> gameFrame.showCard(GameFrame.CARD_THREE_LETTERS));
         JPanel bottomBar = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         bottomBar.setOpaque(false);
         bottomBar.add(btnBackToRoom);
+        bottomBar.add(btnBackToLetters);
+
 
         add(topHeader, BorderLayout.NORTH);
         add(bodyScroll, BorderLayout.CENTER);
@@ -233,7 +250,8 @@ public class InspectPanel extends JPanel {
 
         bindTextInteractions();
         btnBackToRoom.addActionListener(e -> gameFrame.showCard(GameFrame.CARD_ROOM));
-    }private void updateBackgroundForCode(String code) {
+    }
+    private void updateBackgroundForCode(String code) {
         String path = CLUE_BG_MAP.getOrDefault(code, "resources/office_bg.png");
         ImageIcon icon = new ImageIcon(path);
         currentBgImage = (icon.getIconWidth() > 0) ? icon.getImage() : null;
@@ -312,12 +330,17 @@ public class InspectPanel extends JPanel {
     public void openItem(String itemLabel, int day) {
         this.currentItemLabel = itemLabel != null ? itemLabel : "";
         this.currentCode = extractCode(this.currentItemLabel);
+
         this.currentDay = day;
         this.hoveredSpan = null;
         this.currentSpans.clear();
         this.collectedSpans.clear();
 
         updateBackgroundForCode(currentCode);
+        boolean isThreeLetterItem = "E01_1".equals(currentCode)
+                || "E01_2".equals(currentCode)
+                || "E01_3".equals(currentCode);
+        btnBackToLetters.setVisible(isThreeLetterItem);
 
         String body = CLUE_TEXTS.getOrDefault(
                 currentCode,

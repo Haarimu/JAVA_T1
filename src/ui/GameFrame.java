@@ -129,9 +129,14 @@ public class GameFrame extends JFrame {
         } else if (CARD_BOARD.equals(cardName)) {
             boardPanel.refreshFromBoard();
         }
+        else if (CARD_THREE_LETTERS.equals(cardName)) {
+            threeLettersPanel.setCurrentDay(currentDay);
+        }
+
         cardLayout.show(cardPanel, cardName);
         cardPanel.revalidate();
         cardPanel.repaint();
+        repaint();
     }
     public void openDayInvestigation(String itemLabel) {
         inspectPanel.openItem(itemLabel, currentDay);
