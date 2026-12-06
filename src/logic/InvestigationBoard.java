@@ -73,7 +73,7 @@ public class InvestigationBoard implements Verifiable {
 
         addRule("C05",
             Set.of("K04", "K10"),
-            "숨겨진 편지가 두 통 존재한다.");
+            "에드먼드가 말한 내용과 다르다. 숨겨진 편지가 두 통 존재한다.");
 
         addRule("C06",
             Set.of("K11", "K12"),
@@ -85,7 +85,7 @@ public class InvestigationBoard implements Verifiable {
 
         addRule("C08",
             Set.of("K15", "K16"),
-            "새장 밑면의 누름 장치");
+            "새장 밑면의 누름 장치가 존재한다.");
     }
 
     private void addRule(
