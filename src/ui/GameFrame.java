@@ -126,8 +126,7 @@ public class GameFrame extends JFrame {
             roomPanel.refreshRoom();
         } else if (CARD_BOARD.equals(cardName)) {
             boardPanel.refreshFromBoard();
-        }
-        else if (CARD_THREE_LETTERS.equals(cardName)) {
+        } else if (CARD_THREE_LETTERS.equals(cardName)) {
             threeLettersPanel.setCurrentDay(currentDay);
         }
 
@@ -136,6 +135,7 @@ public class GameFrame extends JFrame {
         cardPanel.repaint();
         repaint();
     }
+
     public void openDayInvestigation(String itemLabel) {
         inspectPanel.openItem(itemLabel, currentDay);
         showCard(CARD_INSPECT);
@@ -389,8 +389,9 @@ public class GameFrame extends JFrame {
         appendLog("최종 추리 답안을 초기화하고 다시 추리 화면으로 돌아갑니다.");
         showCard(CARD_ROOM);
     }
+
     public void submitFinalTruth(java.util.List<Integer> selectedIndices) {
-        int[] answers = {1, 2, 0, 3}; // Q1: B, Q2: C, Q3: A, Q4: D
+        int[] answers = {1, 2, 0, 3}; // Q1: B(1), Q2: C(2), Q3: A(0), Q4: D(3)
         int correctCount = 0;
         for (int i = 0; i < answers.length && i < selectedIndices.size(); i++) {
             if (selectedIndices.get(i) == answers[i]) {
@@ -398,44 +399,80 @@ public class GameFrame extends JFrame {
             }
         }
 
+        int q3Choice = selectedIndices.size() > 2 ? selectedIndices.get(2) : -1;
         int truthScore = correctCount * 10;
         int totalScore = board.getInvestigationScore() + truthScore;
         updateStatus(currentDay, 4, totalScore);
 
-        boolean isTrueEnding = (correctCount == 4 && totalScore >= 30);
-        boolean isGoodEnding = (correctCount >= 3);
+        boolean hasCoreCluesAndCombos = hasRequiredCluesAndCombos();
+        boolean isTrueEnding = (q3Choice != 1)
+                && (totalScore >= 85)
+                && (correctCount == 4)
+                && hasCoreCluesAndCombos;
+
+        boolean isNormalEnding = (q3Choice != 1)
+                && !isTrueEnding
+                && (totalScore >= 60)
+                && (q3Choice == 0)
+                && (correctCount >= 2);
 
         String title;
         String body;
         String caption = null;
+        boolean showTrueImage = false;
 
-        if (isTrueEnding) {
-            title = "진엔딩 — 도착하지 못한 마지막 편지";
+        if (q3Choice == 1) {
+            title = "배드 엔딩 — 잘못된 범인";
             body = String.format(
                     "최종 추리 %d / 4 정답 (추리 +%d점, 총점 %d점)\n\n"
-                            + "편지 뒤에 숨겨진 시간과 약속의 의미를 온전히 밝혀냈습니다. "
+                            + "탐정: \"당신은 보물을 가로채려 했군요.\"\n"
+                            + "에드먼드: \"보물을 기대한 건 맞습니다만, 그게 범죄라는 증거가 있습니까?\"\n"
+                            + "단정에 불쾌감을 느낀 에드먼드가 의뢰를 철회하며 사진은 공개되지 않은 채 수사가 끝났습니다.",
+                    correctCount, truthScore, totalScore
+            );
+        } else if (isTrueEnding) {
+            title = "진엔딩 — 최고의 보물";
+            body = String.format(
+                    "최종 추리 %d / 4 정답 (추리 +%d점, 총점 %d점)\n\n"
+                            + "엘리너의 정체와 사진이 지닌 진짜 의미, 그리고 이어져 온 약속의 끝까지 모두 밝혀냈습니다. "
                             + "오래전 극장의 무대 뒤에서 이어져 온 마음들이 마침내 제자리를 찾았습니다.",
                     correctCount, truthScore, totalScore
             );
             caption = "마지막 공연 <새가 떠난 자리> — 세 발신인, 전 주인, 그리고 엘리너가 함께한 단체사진";
-        } else if (isGoodEnding) {
-            title = "노멀 엔딩 — 실마리 너머의 여운";
+            showTrueImage = true;
+        } else if (isNormalEnding) {
+            title = "노멀 엔딩 — 다섯 통의 편지";
             body = String.format(
                     "최종 추리 %d / 4 정답 (추리 +%d점, 총점 %d점)\n\n"
-                            + "사건의 큰 윤곽은 드러났지만, 아직 완전히 이어지지 못한 작은 조각들이 남아 있습니다.",
+                            + "에드먼드: \"적어도 편지가 왜 왔는지는 알게 됐군요.\"\n"
+                            + "은폐의 동기와 편지가 이어져 온 큰 줄기는 밝혀졌지만, 새장은 진열대에 남고 사진의 의미까지는 온전히 닿지 못했습니다.",
                     correctCount, truthScore, totalScore
             );
         } else {
-            title = "배드 엔딩 — 풀리지 않은 매듭";
+            title = "배드 엔딩 — 미완의 의뢰";
             body = String.format(
                     "최종 추리 %d / 4 정답 (추리 +%d점, 총점 %d점)\n\n"
-                            + "단서들의 의미를 놓친 채 수사가 마무리되었습니다. 다른 조합과 단서를 다시 살펴보세요.",
+                            + "아직 결론을 내릴 만큼의 증거와 추리가 충분하지 않습니다. "
+                            + "단서와 키워드 조합을 다시 살펴보며 사건의 연결고리를 확인해 보세요.",
                     correctCount, truthScore, totalScore
             );
         }
 
-        endingPanel.showEnding(title, body, isTrueEnding, caption);
+        endingPanel.showEnding(title, body, showTrueImage, caption);
         appendLog("최종 추리 제출 완료: " + correctCount + "/4 정답, 총점 " + totalScore + "점 → " + title);
         showCard(CARD_ENDING);
     }
+
+    private boolean hasRequiredCluesAndCombos() {
+        for (int id = 8; id <= 14; id++) {
+            if (!board.hasEvidence(id)) {
+                return false;
+            }
+        }
+        return board.hasSolved("C05")
+                && board.hasSolved("C07")
+                && board.hasSolved("C08");
+    }
+
+
 }
