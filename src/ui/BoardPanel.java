@@ -20,38 +20,43 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 import logic.InvestigationBoard;
+import logic.CombineResult;
 
 public class BoardPanel extends JPanel {
-    private static final Map<String, String> KEYWORD_LABELS = new LinkedHashMap<>();
+    private static final Map<String, String> KEYWORD_LABELS
+            = new LinkedHashMap<>();
+
     static {
-        KEYWORD_LABELS.put("K01", "같은 문장이 적힌 세 통의 편지");
-        KEYWORD_LABELS.put("K02", "해마다 달라진 발신인 이름과 필체");
-        KEYWORD_LABELS.put("K03", "편지 뒤에 보물이 있다고 믿는 에드먼드");
-        KEYWORD_LABELS.put("K04", "매년 어김없이 찍힌 '10월 14일' 날짜");
-        KEYWORD_LABELS.put("K05", "10월 14일마다 접수된 우체국 발송 원부");
-        KEYWORD_LABELS.put("K06", "소품 담당자: \"정해진 차례대로 부쳤다\"");
-        KEYWORD_LABELS.put("K07", "시계 수리공: \"그 시절을 기억하는 약속\"");
-        KEYWORD_LABELS.put("K08", "전직 교사: \"서로 무사한지 확인하려 했다\"");
-        KEYWORD_LABELS.put("K09", "백조좌 극장의 마지막 공연일 (10월 14일)");
-        KEYWORD_LABELS.put("K10", "가게 장부에 기록된 편지는 총 5통");
-        KEYWORD_LABELS.put("K11", "네 번째 편지: \"보물 지도는 없다\"");
-        KEYWORD_LABELS.put("K12", "다섯 번째 편지: \"이제 약속을 마무리하자\"");
-        KEYWORD_LABELS.put("K13", "폐관 당시 은제 새장을 인수한 전 주인");
-        KEYWORD_LABELS.put("K14", "전 주인의 메모: \"돌아가며 편지를 띄우기로\"");
-        KEYWORD_LABELS.put("K15", "은제 새장 받침대 밑면의 숨겨진 서랍 장치");
-        KEYWORD_LABELS.put("K16", "새장 서랍 속 마지막 공연 단체사진");
+        KEYWORD_LABELS.put("K01", "매년 10월 14일에 발송된 편지");
+        KEYWORD_LABELS.put("K02", "편지에 반복된 동일한 문장");
+        KEYWORD_LABELS.put("K03", "편지마다 다른 필체");
+        KEYWORD_LABELS.put("K04", "에드먼드가 공개한 편지는 세 통");
+        KEYWORD_LABELS.put("K05", "우체국의 서로 다른 발신 기록");
+        KEYWORD_LABELS.put("K06", "무대 소품 관련 증언");
+        KEYWORD_LABELS.put("K07", "무대 시계 관련 증언");
+        KEYWORD_LABELS.put("K08", "공연 관람 관련 증언");
+        KEYWORD_LABELS.put("K09", "10월 14일 마지막 공연");
+        KEYWORD_LABELS.put("K10", "가게 장부에 기록된 편지는 총 다섯 통");
+        KEYWORD_LABELS.put("K11", "에드먼드가 자신에게 보낸 네 번째 편지");
+        KEYWORD_LABELS.put("K12", "다섯 번째 편지의 보물·열쇠·비공개 요청");
+        KEYWORD_LABELS.put("K13", "은제 새장 인수 기록");
+        KEYWORD_LABELS.put("K14", "전 주인이 정한 발송 순번과 추억의 약속");
+        KEYWORD_LABELS.put("K15", "가는 막대로 누르는 장치에 관한 수리 기록");
+        KEYWORD_LABELS.put("K16", "은제 새장 받침대 밑면의 작은 구멍");
     }
 
-    private static final Map<String, String> RULE_LABELS = new LinkedHashMap<>();
+    private static final Map<String, String> RULE_LABELS
+            = new LinkedHashMap<>();
+
     static {
-        RULE_LABELS.put("C01","① 매년 같은 문장의 편지가 다른 이름으로 온 이유는?" );
-        RULE_LABELS.put("C02","② 세 발신인 사이에는 어떤 연결고리가 있는가?" );
-        RULE_LABELS.put("C03","③ 편지가 꼭 '10월 14일'에 발송된 까닭은 무엇인가?" );
-        RULE_LABELS.put("C04", "④ 에드먼드가 편지를 숨기고 보물을 찾으려 한 동기는?");
-        RULE_LABELS.put( "C05","⑤ 가게 장부와 숨겨진 두 통의 편지가 말해주는 사실은?");
-        RULE_LABELS.put("C06","⑥ 옛 극장의 은제 새장은 어떻게 이 가게에 왔는가?" );
-        RULE_LABELS.put("C07", "⑦ 은제 새장 받침대에는 어떤 비밀 장치가 숨어 있는가?");
-        RULE_LABELS.put("C08","⑧ 다섯 번째 편지와 새장 속 물건이 가리키는 진실은?" );
+        RULE_LABELS.put("C01", "① 편지에서 매년 반복되는 공통점은?");
+        RULE_LABELS.put("C02", "② 발신인이 여러 명이라는 근거는?");
+        RULE_LABELS.put("C03", "③ 세 발신인은 어떤 공통점이 있는가?");
+        RULE_LABELS.put("C04", "④ 왜 10월 14일에 편지를 보냈는가?");
+        RULE_LABELS.put("C05", "⑤ 공개한 편지와 장부의 수량 차이는 무엇을 의미하는가?");
+        RULE_LABELS.put("C06", "⑥ 에드먼드가 편지를 숨긴 이유는 무엇인가?");
+        RULE_LABELS.put("C07", "⑦ 은제 새장은 어떤 의미를 지닌 물건인가?");
+        RULE_LABELS.put("C08", "⑧ 새장 받침대의 잠금장치를 어떻게 해제할 수 있는가?");
     }
 
     private final GameFrame gameFrame;
@@ -120,6 +125,12 @@ public class BoardPanel extends JPanel {
     private void bindEvents() {
         btnBackToRoom.addActionListener(e -> gameFrame.showCard(GameFrame.CARD_ROOM));
 
+        ruleComboBox.addActionListener(e -> {
+            selectedKeywordIds.clear();
+            resultArea.setText("");
+            rebuildKeywordButtons();
+        });
+
         btnThatIsIt.addActionListener(e -> {
             if (board == null) {
                 resultArea.setText("추리 보드 엔진이 연결되지 않았습니다.");
@@ -139,22 +150,24 @@ public class BoardPanel extends JPanel {
                     .map(Map.Entry::getKey)
                     .findFirst()
                     .orElse("");
-            String outcome = String.valueOf(board.connect(ruleId, new HashSet<>(selectedKeywordIds)));
+            CombineResult outcome =
+                    board.connect(ruleId, new HashSet<>(selectedKeywordIds));
 
             String readableSelected = selectedKeywordIds.stream()
                     .map(this::formatKeyword)
                     .toList()
                     .toString();
 
-            if (outcome.contains("SUCCESS")) {
+            if (outcome == CombineResult.SUCCESS) {
                 resultArea.setText("[추리 성공!] 의문의 실마리가 연결되었습니다.\n"
                         + "• 주제: " + selectedRuleLabel + "\n"
-                        + "• 연결한 단서: " + readableSelected);
+                        + "• 연결한 단서: " + readableSelected + "\n"
+                        + "• 추리 결과: " + board.describeConnection(ruleId));
                 gameFrame.appendLog("추리 연결 성공 (+4점): " + selectedRuleLabel);
-            } else if (outcome.contains("ALREADY")) {
+            } else if (outcome == CombineResult.ALREADY_SOLVED) {
                 resultArea.setText("[이미 해결된 의문] 이미 밝혀낸 연결고리입니다.\n• 주제: " + selectedRuleLabel);
                 gameFrame.appendLog("이미 해결한 추리 주제입니다: " + selectedRuleLabel);
-            } else if (outcome.contains("NOT_COLLECTED")) {
+            } else if (outcome == CombineResult.NOT_COLLECTED) {
                 resultArea.setText("[단서 부족] 아직 확보하지 못한 단서가 포함되어 있습니다.");
                 gameFrame.appendLog("미수집 단서가 포함된 추리 시도");
             } else {
