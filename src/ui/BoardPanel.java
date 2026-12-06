@@ -137,6 +137,13 @@ public class BoardPanel extends JPanel {
                 return;
             }
             String selectedRuleLabel = (String) ruleComboBox.getSelectedItem();
+
+            System.out.println("[UI] 화면에 표시된 질문: "
+                    + selectedRuleLabel);
+
+            System.out.println("[UI] 선택된 질문 인덱스: "
+                    + ruleComboBox.getSelectedIndex());
+            
             if (selectedRuleLabel == null) {
                 resultArea.setText("먼저 조합 문제를 선택해 주세요.");
                 return;
@@ -150,8 +157,16 @@ public class BoardPanel extends JPanel {
                     .map(Map.Entry::getKey)
                     .findFirst()
                     .orElse("");
+
+            System.out.println("[UI] 문제 ID: " + ruleId);
+            System.out.println("[UI] 선택한 단서: " + selectedKeywordIds);
+            System.out.println("[UI] 수집한 단서: " + board.getKeywords());
+
             CombineResult outcome =
                     board.connect(ruleId, new HashSet<>(selectedKeywordIds));
+
+            System.out.println("[UI] 검증 결과: " + outcome);
+
 
             String readableSelected = selectedKeywordIds.stream()
                     .map(this::formatKeyword)

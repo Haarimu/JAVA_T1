@@ -241,6 +241,11 @@ public class InvestigationBoard implements Verifiable {
             Set<String> selectedKeywords) {
 
         Set<String> required = correctRules.get(ruleId);
+        System.out.println("[추리 검증]");
+        System.out.println("문제 ID: " + ruleId);
+        System.out.println("등록된 정답: " + required);
+        System.out.println("선택한 키워드: " + selectedKeywords);
+        System.out.println("수집한 키워드: " + collectedKeywords);
 
         if (required == null || selectedKeywords == null) {
             return false;
