@@ -194,6 +194,7 @@ public class MainRoomPanel extends JPanel {
     public void setDay(int day) {
         this.currentDay = Math.max(1, Math.min(4, day));
         dayBadgeLabel.setText(currentDay + "일차");
+        btnNextDay.setText(currentDay >= 4 ? "최종 추리하기" : "다음날로");
 
         List<String> clues = DAY_CLUES.get(currentDay - 1);
         for (int i = 0; i < clueButtons.size(); i++) {
