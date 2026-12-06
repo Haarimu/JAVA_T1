@@ -37,9 +37,9 @@ public class InvestigationBoard implements Verifiable {
     private void initializeEvidence() {
 
         evidenceKeywords.put(1,
-            Set.of("K01", "K02", "K03"));
+            Set.of("K01", "K02"));
 
-        evidenceKeywords.put(2, Set.of("K04"));
+        evidenceKeywords.put(2, Set.of("K03", "K04"));
         evidenceKeywords.put(3, Set.of("K05"));
         evidenceKeywords.put(4, Set.of("K06"));
         evidenceKeywords.put(5, Set.of("K07"));
