@@ -141,7 +141,7 @@ public class EndingPanel extends JPanel {
         String imagePath = isTrueEnding
                 ? "resources/true_ed.png"
                 : (title != null && title.contains("노멀"))
-                ? "resources/ending_normal.png"
+                ? "resources/truth_bg.png"
                 : "resources/bad_ed.png";
 
         ImageIcon icon = new ImageIcon(imagePath);
