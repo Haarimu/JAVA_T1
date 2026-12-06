@@ -19,6 +19,7 @@ public class GameFrame extends JFrame {
     public static final String CARD_BOARD = "BOARD";
     public static final String CARD_TRUTH = "TRUTH";
     public static final String CARD_ENDING = "ENDING";
+    public static final String CARD_INTRO = "INTRO";
 
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel cardPanel = new JPanel(cardLayout);
@@ -50,7 +51,7 @@ public class GameFrame extends JFrame {
 
         boardPanel.setBoard(board);
         refreshAllAfterAction();
-        showCard(CARD_ROOM);
+        showCard(CARD_INTRO);
     }
 
     private JPanel createTopBar() {
@@ -88,10 +89,23 @@ public class GameFrame extends JFrame {
         cardPanel.add(boardPanel, CARD_BOARD);
         cardPanel.add(truthPanel, CARD_TRUTH);
         cardPanel.add(endingPanel, CARD_ENDING);
+        cardPanel.add(new IntroPanel(this), CARD_INTRO);
         return cardPanel;
     }
 
+    public void openInspect(String clueLabel, int day) {
+        if (inspectPanel != null) {
+            inspectPanel.openItem(clueLabel, day);
+        }
+        showCard(CARD_INSPECT); // GameFrame에 정의된 조사 카드 상수명으로 맞춰주세요.
+    }
 
+    public String getLogText() {
+        if (logArea != null) { // 실제 로그 JTextArea 필드명으로 맞춰주세요.
+            return logArea.getText();
+        }
+        return "";
+    }
 
     private JPanel createBottomLogPanel() {
         JPanel bottom = new JPanel(new BorderLayout());
