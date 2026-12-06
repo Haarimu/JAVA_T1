@@ -143,7 +143,7 @@ public class BoardPanel extends JPanel {
 
             System.out.println("[UI] 선택된 질문 인덱스: "
                     + ruleComboBox.getSelectedIndex());
-            
+
             if (selectedRuleLabel == null) {
                 resultArea.setText("먼저 조합 문제를 선택해 주세요.");
                 return;
