@@ -5,12 +5,7 @@ import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -53,6 +48,29 @@ public class BoardPanel extends JPanel {
         RULE_LABELS.put("C07", "⑦ 은제 새장 받침대에는 어떤 비밀 장치가 숨어 있는가?");
         RULE_LABELS.put("C08","⑧ 다섯 번째 편지와 새장 속 물건이 가리키는 진실은?" );
     }
+
+    private static final Map<String, Integer> KEYWORD_MAX_USES = new LinkedHashMap<>();
+    static {
+        KEYWORD_MAX_USES.put("K01", 2);
+        KEYWORD_MAX_USES.put("K02", 1);
+        KEYWORD_MAX_USES.put("K03", 1);
+        KEYWORD_MAX_USES.put("K04", 1);
+        KEYWORD_MAX_USES.put("K05", 1);
+        KEYWORD_MAX_USES.put("K06", 1);
+        KEYWORD_MAX_USES.put("K07", 1);
+        KEYWORD_MAX_USES.put("K08", 1);
+        KEYWORD_MAX_USES.put("K09", 1);
+        KEYWORD_MAX_USES.put("K10", 1);
+        KEYWORD_MAX_USES.put("K11", 1);
+        KEYWORD_MAX_USES.put("K12", 1);
+        KEYWORD_MAX_USES.put("K13", 1);
+        KEYWORD_MAX_USES.put("K14", 1);
+        KEYWORD_MAX_USES.put("K15", 1);
+        KEYWORD_MAX_USES.put("K16", 1);
+    }
+
+    // 키워드별 현재 사용 횟수 기록
+    private final Map<String, Integer> keywordUsedCount = new HashMap<>();
 
     private final GameFrame gameFrame;
     private InvestigationBoard board;
@@ -147,6 +165,9 @@ public class BoardPanel extends JPanel {
                     .toString();
 
             if (outcome.contains("SUCCESS")) {
+                for (String usedId : selectedKeywordIds) {
+                    keywordUsedCount.put(usedId, keywordUsedCount.getOrDefault(usedId, 0) + 1);
+                }
                 resultArea.setText("[추리 성공!] 의문의 실마리가 연결되었습니다.\n"
                         + "• 주제: " + selectedRuleLabel + "\n"
                         + "• 연결한 단서: " + readableSelected);
@@ -167,6 +188,11 @@ public class BoardPanel extends JPanel {
             gameFrame.refreshAllAfterAction();
             rebuildKeywordButtons();
         });
+    }
+    private boolean isKeywordExhausted(String keywordId) {
+        int maxUses = KEYWORD_MAX_USES.getOrDefault(keywordId, 1);
+        int used = keywordUsedCount.getOrDefault(keywordId, 0);
+        return used >= maxUses;
     }
 
     public String formatKeyword(String keywordId) {
@@ -191,12 +217,12 @@ public class BoardPanel extends JPanel {
 
         if (board != null) {
             Set<String> collected = board.getKeywords();
-            selectedKeywordIds.removeIf(id -> collected == null || !collected.contains(id));
+            selectedKeywordIds.removeIf(id -> collected == null || !collected.contains(id) || isKeywordExhausted(id));
 
             List<String> collectedCodes = new ArrayList<>();
             if (collected != null) {
                 for (String code : KEYWORD_LABELS.keySet()) {
-                    if (collected.contains(code)) {
+                    if (collected.contains(code) && !isKeywordExhausted(code)) {
                         collectedCodes.add(code);
                     }
                 }

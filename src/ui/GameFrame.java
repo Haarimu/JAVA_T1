@@ -93,7 +93,19 @@ public class GameFrame extends JFrame {
         return cardPanel;
     }
 
+    public void openInspect(String clueLabel, int day) {
+        if (inspectPanel != null) {
+            inspectPanel.openItem(clueLabel, day);
+        }
+        showCard(CARD_INSPECT); // GameFrame에 정의된 조사 카드 상수명으로 맞춰주세요.
+    }
 
+    public String getLogText() {
+        if (logArea != null) { // 실제 로그 JTextArea 필드명으로 맞춰주세요.
+            return logArea.getText();
+        }
+        return "";
+    }
 
     private JPanel createBottomLogPanel() {
         JPanel bottom = new JPanel(new BorderLayout());

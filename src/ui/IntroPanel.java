@@ -4,31 +4,40 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JLabel;
+import javax.swing.*;
+import java.awt.Color;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Image;
+import java.awt.RenderingHints;
+import javax.swing.ImageIcon;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
-import javax.swing.SwingConstants;
 
 public class IntroPanel extends JPanel {
     private final GameFrame gameFrame;
     private final JButton btnStart = new JButton("수사 시작하기 →");
+    private Image backgroundImage;
 
     public IntroPanel(GameFrame gameFrame) {
         this.gameFrame = gameFrame;
         setLayout(new BorderLayout(12, 12));
-        setBorder(BorderFactory.createEmptyBorder(20, 28, 20, 28));
+        setBorder(BorderFactory.createEmptyBorder(24, 36, 24, 36));
+
+        ImageIcon icon = new ImageIcon("resources/intro_bg.png");
+        if (icon.getIconWidth() > 0) {
+            this.backgroundImage = icon.getImage();
+        }
 
         JLabel titleLabel = new JLabel("사건 파일 #01 — 네 번째 편지는 도착하지 않았다", SwingConstants.CENTER);
-        titleLabel.setFont(new Font("SansSerif", Font.BOLD, 20));
+        titleLabel.setFont(new Font("Serif", Font.BOLD, 22));
+        titleLabel.setForeground(new Color(248, 232, 198));
 
         JLabel subTitleLabel = new JLabel("항구 도시 골목의 오래된 골동품 가게에서 온 의뢰", SwingConstants.CENTER);
         subTitleLabel.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        subTitleLabel.setForeground(new Color(90, 90, 90));
+        subTitleLabel.setForeground(new Color(214, 192, 152));
 
         JPanel header = new JPanel(new BorderLayout(4, 6));
+        header.setOpaque(false);
         header.add(titleLabel, BorderLayout.NORTH);
         header.add(subTitleLabel, BorderLayout.SOUTH);
 
@@ -37,7 +46,11 @@ public class IntroPanel extends JPanel {
         storyArea.setLineWrap(true);
         storyArea.setWrapStyleWord(true);
         storyArea.setFont(new Font("SansSerif", Font.PLAIN, 14));
-        storyArea.setMargin(new java.awt.Insets(14, 16, 14, 16));
+        storyArea.setMargin(new java.awt.Insets(16, 20, 16, 20));
+        storyArea.setOpaque(true);
+        storyArea.setBackground(new Color(34, 21, 12, 220));
+        storyArea.setForeground(new Color(244, 231, 204));
+        storyArea.setCaretColor(new Color(244, 231, 204));
         storyArea.setText(
                 "[사건 배경]\n"
                         + "안개가 자주 내려앉는 오래된 항구 도시, 그 골목 안쪽에는 세월의 흔적이 쌓인 작은 골동품 가게가 있습니다.\n"
@@ -56,10 +69,28 @@ public class IntroPanel extends JPanel {
         );
 
         JScrollPane scrollPane = new JScrollPane(storyArea);
-        scrollPane.setBorder(BorderFactory.createTitledBorder("사건 의뢰서 및 수사 가이드"));
+        scrollPane.setOpaque(false);
+        scrollPane.getViewport().setOpaque(false);
+        scrollPane.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(new Color(176, 132, 72), 1),
+                "사건 의뢰서 및 수사 가이드",
+                0,
+                0,
+                new Font("SansSerif", Font.BOLD, 12),
+                new Color(238, 208, 152)
+        ));
 
-        btnStart.setFont(new Font("SansSerif", Font.BOLD, 14));
+        btnStart.setFont(new Font("SansSerif", Font.BOLD, 15));
+        btnStart.setBackground(new Color(246, 228, 192));
+        btnStart.setForeground(new Color(42, 25, 13));
+        btnStart.setFocusPainted(false);
+        btnStart.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(196, 148, 72), 2),
+                BorderFactory.createEmptyBorder(8, 24, 8, 24)
+        ));
+
         JPanel bottom = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 6));
+        bottom.setOpaque(false);
         bottom.add(btnStart);
 
         add(header, BorderLayout.NORTH);
@@ -70,5 +101,26 @@ public class IntroPanel extends JPanel {
             gameFrame.appendLog("의뢰서를 확인하고 1일차 현장 수사를 시작합니다.");
             gameFrame.showCard(GameFrame.CARD_ROOM);
         });
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+
+        int w = getWidth();
+        int h = getHeight();
+
+        if (backgroundImage != null) {
+            g2.drawImage(backgroundImage, 0, 0, w, h, this);
+            g2.setColor(new Color(16, 10, 6, 145));
+            g2.fillRect(0, 0, w, h);
+        } else {
+            g2.setColor(new Color(34, 22, 14));
+            g2.fillRect(0, 0, w, h);
+        }
+
+        g2.dispose();
     }
 }
