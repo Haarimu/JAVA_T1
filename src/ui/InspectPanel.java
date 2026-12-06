@@ -146,8 +146,20 @@ public class InspectPanel extends JPanel {
         CLUE_BG_MAP.put("E01_1", "resources/letter1_bg.png");
         CLUE_BG_MAP.put("E01_2", "resources/letter2_bg.png");
         CLUE_BG_MAP.put("E01_3", "resources/letter3_bg.png");
-        CLUE_BG_MAP.put("E02", "resources/office_bg.png");
-        CLUE_BG_MAP.put("E03", "resources/office_bg.png");
+        CLUE_BG_MAP.put("E02", "resources/first.png");
+        CLUE_BG_MAP.put("E03", "resources/post.png");
+        CLUE_BG_MAP.put("E04", "resources/per1.png");
+        CLUE_BG_MAP.put("E05", "resources/clock.png");
+        CLUE_BG_MAP.put("E06", "resources/teacher.png");
+        CLUE_BG_MAP.put("E07", "resources/news.png");
+        CLUE_BG_MAP.put("E08", "resources/money_book.png");
+        CLUE_BG_MAP.put("E09", "resources/forth_letter.png");
+        CLUE_BG_MAP.put("E10", "resources/fifth_letter.png");
+        CLUE_BG_MAP.put("E11", "resources/receipt.png");
+        CLUE_BG_MAP.put("E12", "resources/before_owner_memo.png");
+        CLUE_BG_MAP.put("E13", "resources/bird_1.png");
+        CLUE_BG_MAP.put("E14", "resources/bird_2.png");
+
     }
 
 
@@ -199,12 +211,25 @@ public class InspectPanel extends JPanel {
         clueTextPane.setEditable(false);
         clueTextPane.setFont(new Font("SansSerif", Font.PLAIN, 15));
         clueTextPane.setMargin(new java.awt.Insets(14, 18, 14, 18));
-        clueTextPane.setOpaque(true);
-        clueTextPane.setBackground(new Color(246, 232, 202));
+        clueTextPane.setOpaque(false);
+        clueTextPane.setBackground(new Color(0, 0, 0, 0));
 
-        JScrollPane bodyScroll = new JScrollPane(clueTextPane);
+        javax.swing.JViewport translucentViewport = new javax.swing.JViewport() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setColor(new Color(255,252,245,205));
+                g2.fillRect(0, 0, getWidth(), getHeight());
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        translucentViewport.setOpaque(false);
+        translucentViewport.setView(clueTextPane);
+
+        JScrollPane bodyScroll = new JScrollPane();
+        bodyScroll.setViewport(translucentViewport);
         bodyScroll.setOpaque(false);
-        bodyScroll.getViewport().setOpaque(false);
         bodyScroll.setBorder(BorderFactory.createTitledBorder(
                 BorderFactory.createLineBorder(new Color(184, 136, 72), 1),
                 "단서 내용",
@@ -213,6 +238,8 @@ public class InspectPanel extends JPanel {
                 new Font("SansSerif", Font.BOLD, 12),
                 new Color(242, 212, 156)
         ));
+
+
 
         btnBackToRoom.setFont(new Font("SansSerif", Font.BOLD, 13));
         btnBackToRoom.setBackground(new Color(246, 232, 202));
@@ -269,7 +296,7 @@ public class InspectPanel extends JPanel {
 
         if (currentBgImage != null) {
             g2.drawImage(currentBgImage, 0, 0, w, h, this);
-            g2.setColor(new Color(14, 9, 5, 130));
+            g2.setColor(new Color(14, 9, 5,50));
             g2.fillRect(0, 0, w, h);
         } else {
             g2.setColor(new Color(34, 22, 14));
@@ -370,13 +397,17 @@ public class InspectPanel extends JPanel {
 
     private void applySpanStyles() {
         StyledDocument doc = clueTextPane.getStyledDocument();
+        clueTextPane.getHighlighter().removeAllHighlights();
+
+        SimpleAttributeSet clearBg = new SimpleAttributeSet();
+        clearBg.addAttribute(StyleConstants.Background, new Color(0, 0, 0, 0));
+        doc.setCharacterAttributes(0, doc.getLength(), clearBg, false);
 
         SimpleAttributeSet normalStyle = new SimpleAttributeSet();
         StyleConstants.setForeground(normalStyle, new Color(42, 26, 14));
-        StyleConstants.setBackground(normalStyle, new Color(246, 232, 202));
         StyleConstants.setUnderline(normalStyle, false);
         StyleConstants.setBold(normalStyle, false);
-        doc.setCharacterAttributes(0, doc.getLength(), normalStyle, true);
+        doc.setCharacterAttributes(0, doc.getLength(), normalStyle, false);
 
         for (HotspotSpan span : currentSpans) {
             SimpleAttributeSet attr = new SimpleAttributeSet();
@@ -391,8 +422,9 @@ public class InspectPanel extends JPanel {
             } else {
                 StyleConstants.setForeground(attr, new Color(45, 75, 130));
             }
-            doc.setCharacterAttributes(span.start, span.end - span.start, attr, true);
+            doc.setCharacterAttributes(span.start, span.end - span.start, attr, false);
         }
+        clueTextPane.repaint();
     }
 
     private void collectCurrentClue(HotspotSpan clickedSpan) {
