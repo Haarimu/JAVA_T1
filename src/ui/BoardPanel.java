@@ -88,6 +88,7 @@ public class BoardPanel extends JPanel {
 
     private final JButton btnThatIsIt = new JButton("이거다!");
     private final JButton btnBackToRoom = new JButton("메인으로 돌아가기");
+    private final JButton btnOpenNotebook = new JButton("수집한 단서 확인");
     private final List<String> selectedKeywordIds = new ArrayList<>();
 
     public BoardPanel(GameFrame gameFrame) {
@@ -103,6 +104,7 @@ public class BoardPanel extends JPanel {
 
         styleActionButton(btnThatIsIt, true);
         styleActionButton(btnBackToRoom, false);
+        styleActionButton(btnOpenNotebook, false);
 
         add(createTopRuleSelector(), BorderLayout.NORTH);
         add(createCenterKeywordArea(), BorderLayout.CENTER);
@@ -184,13 +186,23 @@ public class BoardPanel extends JPanel {
         resultScroll.getViewport().setOpaque(false);
         resultScroll.setBorder(createBrassTitle("추리 검증 결과"));
 
-        JPanel actionBar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 2));
+        JPanel leftBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 2));
+        leftBar.setOpaque(false);
+        leftBar.add(btnOpenNotebook);
+
+        JPanel rightBar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 2));
+        rightBar.setOpaque(false);
+        rightBar.add(btnThatIsIt);
+        rightBar.add(btnBackToRoom);
+
+        JPanel actionBar = new JPanel(new BorderLayout());
         actionBar.setOpaque(false);
-        actionBar.add(btnThatIsIt);
-        actionBar.add(btnBackToRoom);
+        actionBar.add(leftBar, BorderLayout.WEST);
+        actionBar.add(rightBar, BorderLayout.EAST);
 
         south.add(resultScroll, BorderLayout.CENTER);
         south.add(actionBar, BorderLayout.SOUTH);
+
         return south;
 
     }
@@ -217,7 +229,7 @@ public class BoardPanel extends JPanel {
 
     private void bindEvents() {
         btnBackToRoom.addActionListener(e -> gameFrame.showCard(GameFrame.CARD_ROOM));
-
+        btnOpenNotebook.addActionListener(e -> gameFrame.openClueNotebookDialog());
         btnThatIsIt.addActionListener(e -> {
             if (board == null) {
                 resultArea.setText("추리 보드 엔진이 연결되지 않았습니다.");

@@ -1,8 +1,6 @@
 package ui;
 
-import java.awt.BorderLayout;
-import java.awt.CardLayout;
-import java.awt.Font;
+import java.awt.*;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
@@ -172,6 +170,217 @@ public class GameFrame extends JFrame {
             logArea.append("\n" + message);
         }
         logArea.setCaretPosition(logArea.getDocument().getLength());
+    }
+
+    public static class InspectedClueRecord {
+        public final String code;
+        public final String itemLabel;
+        public final int day;
+        public final String fullText;
+        public final java.util.Set<String> collectedPhrases = new java.util.LinkedHashSet<>();
+
+        public InspectedClueRecord(String code, String itemLabel, int day, String fullText) {
+            this.code = code;
+            this.itemLabel = itemLabel;
+            this.day = day;
+            this.fullText = fullText;
+        }
+    }
+
+    private final java.util.List<InspectedClueRecord> inspectedClueHistory = new java.util.ArrayList<>();
+
+    public void recordInspectedClue(String code, String itemLabel, int day, String fullText) {
+        InspectedClueRecord existing = null;
+        for (InspectedClueRecord r : inspectedClueHistory) {
+            if ((code != null && !code.isBlank() && code.equals(r.code))
+                    || (itemLabel != null && itemLabel.equals(r.itemLabel))) {
+                existing = r;
+                break;
+            }
+        }
+        if (existing != null) {
+            inspectedClueHistory.remove(existing);
+        }
+        InspectedClueRecord updated = new InspectedClueRecord(code, itemLabel, day, fullText);
+        if (existing != null) {
+            updated.collectedPhrases.addAll(existing.collectedPhrases);
+        }
+        inspectedClueHistory.add(updated);
+    }
+
+    public void recordCollectedPhrase(String code, String phrase) {
+        if (code == null || code.isBlank() || phrase == null || phrase.isBlank()) {
+            return;
+        }
+        for (InspectedClueRecord r : inspectedClueHistory) {
+            if (code.equals(r.code)) {
+                r.collectedPhrases.add(phrase);
+            }
+        }
+    }
+
+    public void openClueNotebookDialog() {
+        javax.swing.JDialog dialog = new javax.swing.JDialog(this, "탐정 수첩 — 확인한 단서", true);
+        dialog.setSize(780, 500);
+        dialog.setLocationRelativeTo(this);
+
+        javax.swing.ImageIcon bgIcon = new javax.swing.ImageIcon("resources/memo.png");
+        java.awt.Image notebookBg = bgIcon.getIconWidth() > 0 ? bgIcon.getImage() : null;
+
+        JPanel root = new JPanel(new BorderLayout(10, 10)) {
+            @Override
+            protected void paintComponent(java.awt.Graphics g) {
+                super.paintComponent(g);
+                java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+                g2.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
+                        java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                int w = getWidth();
+                int h = getHeight();
+                if (notebookBg != null) {
+                    g2.drawImage(notebookBg, 0, 0, w, h, this);
+                    g2.setColor(new java.awt.Color(16, 10, 6, 205));
+                    g2.fillRect(0, 0, w, h);
+                } else {
+                    g2.setColor(new java.awt.Color(34, 22, 14));
+                    g2.fillRect(0, 0, w, h);
+                }
+                g2.dispose();
+            }
+        };
+        root.setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
+
+        javax.swing.DefaultListModel<InspectedClueRecord> listModel = new javax.swing.DefaultListModel<>();
+        for (InspectedClueRecord rec : inspectedClueHistory) {
+            listModel.addElement(rec);
+        }
+
+        javax.swing.JList<InspectedClueRecord> clueList = new javax.swing.JList<>(listModel);
+        clueList.setBackground(new java.awt.Color(246, 232, 202));
+        clueList.setForeground(new java.awt.Color(42, 26, 14));
+        clueList.setSelectionBackground(new java.awt.Color(224, 174, 82));
+        clueList.setSelectionForeground(new java.awt.Color(28, 17, 10));
+        clueList.setFont(new Font("SansSerif", Font.BOLD, 13));
+        clueList.setCellRenderer((list, value, index, isSelected, cellHasFocus) -> {
+            String mark = value.collectedPhrases.isEmpty() ? "" : " ★";
+            JLabel lbl = new JLabel("  [" + value.day + "일차] " + value.itemLabel + mark);
+            lbl.setOpaque(true);
+            lbl.setFont(new Font("SansSerif", isSelected ? Font.BOLD : Font.PLAIN, 13));
+            lbl.setBackground(isSelected ? new java.awt.Color(224, 174, 82) : new java.awt.Color(246, 232, 202));
+            lbl.setForeground(new java.awt.Color(42, 26, 14));
+            lbl.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+            return lbl;
+        });
+
+        javax.swing.JTextPane detailPane = new javax.swing.JTextPane();
+        detailPane.setEditable(false);
+        detailPane.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        detailPane.setMargin(new java.awt.Insets(14, 16, 14, 16));
+        detailPane.setOpaque(false);
+        detailPane.setBackground(new java.awt.Color(0, 0, 0, 0));
+
+        javax.swing.JViewport detailViewport = new javax.swing.JViewport() {
+            @Override
+            protected void paintComponent(java.awt.Graphics g) {
+                java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+                g2.setColor(new java.awt.Color(255, 252, 245, 205));
+                g2.fillRect(0, 0, getWidth(), getHeight());
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        detailViewport.setOpaque(false);
+        detailViewport.setView(detailPane);
+
+        java.lang.Runnable renderSelected = () -> {
+            InspectedClueRecord selected = clueList.getSelectedValue();
+            if (selected == null) {
+                detailPane.setText("아직 확인한 단서가 없습니다.\n현장에서 단서를 조사해 보세요.");
+                return;
+            }
+            String displayText = "<" + selected.itemLabel + ">\n\n" + selected.fullText;
+            detailPane.setText(displayText);
+
+            javax.swing.text.StyledDocument doc = detailPane.getStyledDocument();
+            detailPane.getHighlighter().removeAllHighlights();
+
+            javax.swing.text.SimpleAttributeSet baseAttr = new javax.swing.text.SimpleAttributeSet();
+            javax.swing.text.StyleConstants.setForeground(baseAttr, new java.awt.Color(28, 18, 10));
+            javax.swing.text.StyleConstants.setUnderline(baseAttr, false);
+            javax.swing.text.StyleConstants.setBold(baseAttr, false);
+            doc.setCharacterAttributes(0, doc.getLength(), baseAttr, true);
+
+            javax.swing.text.SimpleAttributeSet highlightAttr = new javax.swing.text.SimpleAttributeSet();
+            javax.swing.text.StyleConstants.setBackground(highlightAttr, new java.awt.Color(214, 238, 212));
+            javax.swing.text.StyleConstants.setForeground(highlightAttr, new java.awt.Color(24, 58, 28));
+            javax.swing.text.StyleConstants.setBold(highlightAttr, true);
+            javax.swing.text.StyleConstants.setUnderline(highlightAttr, true);
+
+            for (String phrase : selected.collectedPhrases) {
+                if (phrase == null || phrase.isEmpty()) {
+                    continue;
+                }
+                int from = 0;
+                while (from < displayText.length()) {
+                    int idx = displayText.indexOf(phrase, from);
+                    if (idx == -1) {
+                        break;
+                    }
+                    doc.setCharacterAttributes(idx, phrase.length(), highlightAttr, false);
+                    from = idx + phrase.length();
+                }
+            }
+            detailPane.setCaretPosition(0);
+            detailViewport.repaint();
+        };
+
+        clueList.addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                renderSelected.run();
+            }
+        });
+
+        if (!listModel.isEmpty()) {
+            clueList.setSelectedIndex(0);
+        } else {
+            renderSelected.run();
+        }
+
+        JScrollPane leftScroll = new JScrollPane(clueList);
+        leftScroll.setPreferredSize(new java.awt.Dimension(250, 0));
+        leftScroll.setBorder(BorderFactory.createLineBorder(new java.awt.Color(178, 132, 68), 1));
+
+        JScrollPane rightScroll = new JScrollPane();
+        rightScroll.setViewport(detailViewport);
+        rightScroll.setOpaque(false);
+        rightScroll.setBorder(BorderFactory.createLineBorder(new java.awt.Color(178, 132, 68), 1));
+
+        javax.swing.JSplitPane splitPane = new javax.swing.JSplitPane(
+                javax.swing.JSplitPane.HORIZONTAL_SPLIT, leftScroll, rightScroll
+        );
+        splitPane.setOpaque(false);
+        splitPane.setDividerLocation(255);
+
+        JButton btnClose = new JButton("닫기");
+        btnClose.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btnClose.setBackground(new java.awt.Color(246, 232, 202));
+        btnClose.setForeground(new java.awt.Color(42, 26, 14));
+        btnClose.setFocusPainted(false);
+        btnClose.setContentAreaFilled(false);
+        btnClose.setOpaque(true);
+        btnClose.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new java.awt.Color(178, 132, 68), 2),
+                BorderFactory.createEmptyBorder(6, 16, 6, 16)
+        ));
+        btnClose.addActionListener(e -> dialog.dispose());
+
+        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        bottom.setOpaque(false);
+        bottom.add(btnClose);
+
+        root.add(splitPane, BorderLayout.CENTER);
+        root.add(bottom, BorderLayout.SOUTH);
+        dialog.setContentPane(root);
+        dialog.setVisible(true);
     }
 
     public void retryFinalTruth() {

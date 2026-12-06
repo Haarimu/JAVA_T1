@@ -182,6 +182,7 @@ public class InspectPanel extends JPanel {
     private final JTextPane clueTextPane = new JTextPane();
     private final JButton btnBackToRoom = new JButton("메인으로 돌아가기");
     private final JButton btnBackToLetters = new JButton("편지 세 통으로");
+    private final JButton btnOpenNotebook = new JButton("수집한 단서 확인");
 
     private final List<HotspotSpan> currentSpans = new ArrayList<>();
     private HotspotSpan hoveredSpan = null;
@@ -378,6 +379,7 @@ public class InspectPanel extends JPanel {
         clueTitleLabel.setText("<" + this.currentItemLabel + ">");
         clueTextPane.setText(fullText);
         clueTextPane.setCaretPosition(0);
+        gameFrame.recordInspectedClue(currentCode, this.currentItemLabel, day, fullText);
 
         List<String> phrases = CLUE_HOTSPOTS.getOrDefault(currentCode, List.of());
         for (String phrase : phrases) {
@@ -428,6 +430,7 @@ public class InspectPanel extends JPanel {
     }
 
     private void collectCurrentClue(HotspotSpan clickedSpan) {
+        gameFrame.recordCollectedPhrase(currentCode, clickedSpan.phrase);
         int evidenceId = parseEvidenceId(currentCode);
         if (evidenceId <= 0) {
             return;
