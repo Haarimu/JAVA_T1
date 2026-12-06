@@ -1,11 +1,8 @@
 package ui;
 
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.GridLayout;
+import java.awt.*;
 import java.util.*;
+import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -14,9 +11,12 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
+import javax.swing.ImageIcon;
+import javax.swing.border.TitledBorder;
 import logic.InvestigationBoard;
 
 public class BoardPanel extends JPanel {
+
     private static final Map<String, String> KEYWORD_LABELS = new LinkedHashMap<>();
     static {
         KEYWORD_LABELS.put("K01", "같은 문장이 적힌 세 통의 편지");
@@ -68,6 +68,12 @@ public class BoardPanel extends JPanel {
         KEYWORD_MAX_USES.put("K15", 1);
         KEYWORD_MAX_USES.put("K16", 1);
     }
+    private static final Color PAPER_BG = new Color(246, 232, 202);
+    private static final Color SELECTED_BG = new Color(224, 174, 82);
+    private static final Color DARK_PANEL_BG = new Color(28, 17, 10, 215);
+    private static final Color INK_DARK = new Color(42, 26, 14);
+    private static final Color INK_LIGHT = new Color(246, 234, 208);
+    private static final Color BRASS_BORDER = new Color(178, 132, 68);
 
     // 키워드별 현재 사용 횟수 기록
     private final Map<String, Integer> keywordUsedCount = new HashMap<>();
@@ -78,6 +84,7 @@ public class BoardPanel extends JPanel {
     private final JComboBox<String> ruleComboBox = new JComboBox<>(RULE_LABELS.values().toArray(new String[0]));
     private final JPanel keywordChipsPanel = new JPanel(new GridLayout(0, 3, 8, 8));
     private final JTextArea resultArea = new JTextArea(4, 40);
+    private Image boardBgImage;
 
     private final JButton btnThatIsIt = new JButton("이거다!");
     private final JButton btnBackToRoom = new JButton("메인으로 돌아가기");
@@ -85,8 +92,17 @@ public class BoardPanel extends JPanel {
 
     public BoardPanel(GameFrame gameFrame) {
         this.gameFrame = gameFrame;
-        setLayout(new BorderLayout(8, 8));
-        setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+
+        setLayout(new BorderLayout(10, 10));
+        setBorder(BorderFactory.createEmptyBorder(14, 18, 14, 18));
+
+        ImageIcon icon = new ImageIcon("resources/board_bg.png");
+        if (icon.getIconWidth() > 0) {
+            this.boardBgImage = icon.getImage();
+        }
+
+        styleActionButton(btnThatIsIt, true);
+        styleActionButton(btnBackToRoom, false);
 
         add(createTopRuleSelector(), BorderLayout.NORTH);
         add(createCenterKeywordArea(), BorderLayout.CENTER);
@@ -97,35 +113,77 @@ public class BoardPanel extends JPanel {
 
     private JPanel createTopRuleSelector() {
         JPanel top = new JPanel(new BorderLayout(8, 0));
-        top.setBorder(BorderFactory.createTitledBorder("탐정 수첩 — 파헤칠 의문 선택"));
+        top.setOpaque(false);
+        top.setBorder(createBrassTitle("탐정 수첩 — 파헤칠 의문 선택"));
 
-        ruleComboBox.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        ruleComboBox.setFont(new Font("SansSerif", Font.BOLD, 13));
+        ruleComboBox.setBackground(PAPER_BG);
+        ruleComboBox.setForeground(INK_DARK);
         top.add(ruleComboBox, BorderLayout.CENTER);
         return top;
     }
 
     private JPanel createCenterKeywordArea() {
         JPanel center = new JPanel(new BorderLayout());
-        center.setBorder(BorderFactory.createTitledBorder("정리된 단서 메모 (서로 연결되는 단서를 모두 클릭하세요)"));
+        center.setOpaque(false);
+        center.setBorder(createBrassTitle("정리된 단서 메모 (서로 연결되는 단서를 모두 클릭하세요)"));
 
-        keywordChipsPanel.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
+        keywordChipsPanel.setOpaque(true);
+        keywordChipsPanel.setBackground(DARK_PANEL_BG);
+        keywordChipsPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
         JScrollPane scrollPane = new JScrollPane(keywordChipsPanel);
+        scrollPane.setOpaque(false);
+        scrollPane.getViewport().setOpaque(false);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+
         center.add(scrollPane, BorderLayout.CENTER);
         return center;
     }
+    private TitledBorder createBrassTitle(String title) {
+        TitledBorder border = BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(BRASS_BORDER, 1),
+                title
+        );
+        border.setTitleFont(new Font("SansSerif", Font.BOLD, 12));
+        border.setTitleColor(new Color(242, 212, 156));
+        return border;
+    }
+
+    private void styleActionButton(JButton btn, boolean primary) {
+        btn.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btn.setFocusPainted(false);
+        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btn.setBackground(primary ? SELECTED_BG : PAPER_BG);
+        btn.setForeground(INK_DARK);
+        btn.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(primary ? new Color(248, 224, 156) : new Color(110, 76, 42), 2),
+                BorderFactory.createEmptyBorder(6, 14, 6, 14)
+        ));
+    }
 
     private JPanel createSouthResultAndActions() {
-        JPanel south = new JPanel(new BorderLayout(6, 6));
+        JPanel south = new JPanel(new BorderLayout(8, 8));
+        south.setOpaque(false);
 
         resultArea.setEditable(false);
         resultArea.setLineWrap(true);
         resultArea.setWrapStyleWord(true);
         resultArea.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        resultArea.setOpaque(true);
+        resultArea.setBackground(DARK_PANEL_BG);
+        resultArea.setForeground(INK_LIGHT);
+        resultArea.setCaretColor(INK_LIGHT);
+        resultArea.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+
         JScrollPane resultScroll = new JScrollPane(resultArea);
-        resultScroll.setBorder(BorderFactory.createTitledBorder("추리 검증 결과"));
+        resultScroll.setOpaque(false);
+        resultScroll.getViewport().setOpaque(false);
+        resultScroll.setBorder(createBrassTitle("추리 검증 결과"));
 
         JPanel actionBar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 2));
+        actionBar.setOpaque(false);
         actionBar.add(btnThatIsIt);
         actionBar.add(btnBackToRoom);
 
@@ -133,6 +191,26 @@ public class BoardPanel extends JPanel {
         south.add(actionBar, BorderLayout.SOUTH);
         return south;
 
+    }
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+
+        int w = getWidth();
+        int h = getHeight();
+
+        if (boardBgImage != null) {
+            g2.drawImage(boardBgImage, 0, 0, w, h, this);
+            g2.setColor(new Color(14, 9, 5, 95));
+            g2.fillRect(0, 0, w, h);
+        } else {
+            g2.setColor(new Color(44, 28, 17));
+            g2.fillRect(0, 0, w, h);
+        }
+
+        g2.dispose();
     }
 
     private void bindEvents() {
@@ -239,18 +317,20 @@ public class BoardPanel extends JPanel {
                 for (String code : collectedCodes) {
                     boolean isSelected = selectedKeywordIds.contains(code);
                     JButton btn = new JButton((isSelected ? "✔ " : "") + formatKeyword(code));
-                    if (isSelected) {
-                        btn.setBackground(new Color(200, 230, 201));
-                    }
-
-                    btn.addActionListener(e -> {
-                        if (selectedKeywordIds.contains(code)) {
-                            selectedKeywordIds.remove(code);
-                        } else {
-                            selectedKeywordIds.add(code);
-                        }
-                        rebuildKeywordButtons();
-                    });
+                    btn.setFont(new Font("SansSerif", Font.BOLD, 12));
+                    btn.setFocusPainted(false);
+                    btn.setContentAreaFilled(false);
+                    btn.setOpaque(true);
+                    btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+                    btn.setBackground(isSelected ? new Color(224, 174, 82) : new Color(246, 232, 202));
+                    btn.setForeground(new Color(42, 26, 14));
+                    btn.setBorder(BorderFactory.createCompoundBorder(
+                            BorderFactory.createLineBorder(
+                                    isSelected ? new Color(255, 232, 166) : new Color(120, 82, 46),
+                                    2
+                            ),
+                            BorderFactory.createEmptyBorder(6, 10, 6, 10)
+                    ));
 
                     keywordChipsPanel.add(btn);
                 }
