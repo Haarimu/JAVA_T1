@@ -172,6 +172,8 @@ public class BoardPanel extends JPanel {
         resultArea.setWrapStyleWord(true);
         resultArea.setFont(new Font("SansSerif", Font.PLAIN, 13));
         resultArea.setOpaque(true);
+        resultArea.setBackground(new Color(28, 17, 10));
+        resultArea.setForeground(new Color(246, 234, 208));
         resultArea.setBackground(DARK_PANEL_BG);
         resultArea.setForeground(INK_LIGHT);
         resultArea.setCaretColor(INK_LIGHT);
@@ -331,6 +333,14 @@ public class BoardPanel extends JPanel {
                             ),
                             BorderFactory.createEmptyBorder(6, 10, 6, 10)
                     ));
+                    btn.addActionListener(e -> {
+                        if (selectedKeywordIds.contains(code)) {
+                            selectedKeywordIds.remove(code);
+                        } else {
+                            selectedKeywordIds.add(code);
+                        }
+                        rebuildKeywordButtons();
+                    });
 
                     keywordChipsPanel.add(btn);
                 }
@@ -339,5 +349,6 @@ public class BoardPanel extends JPanel {
 
         keywordChipsPanel.revalidate();
         keywordChipsPanel.repaint();
+        repaint();
     }
 }

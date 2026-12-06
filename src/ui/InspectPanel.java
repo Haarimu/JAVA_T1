@@ -5,6 +5,10 @@ import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Image;
+import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
@@ -13,12 +17,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextPane;
-import javax.swing.text.BadLocationException;
 import javax.swing.text.SimpleAttributeSet;
 import javax.swing.text.StyleConstants;
 import javax.swing.text.StyledDocument;
@@ -27,29 +31,35 @@ import model.Evidence;
 public class InspectPanel extends JPanel {
     private static final Map<String, String> CLUE_TEXTS = new LinkedHashMap<>();
     private static final Map<String, List<String>> CLUE_HOTSPOTS = new LinkedHashMap<>();
+    private static final Map<String, String> CLUE_BG_MAP = new LinkedHashMap<>();
 
     static {
-        CLUE_TEXTS.put("E01",
-                "--- [첫 번째 편지] ---\n"
+        CLUE_TEXTS.put("E01_1",
+                "[첫 번째 편지]\n"
                         + "10월 14일\n"
                         + "골동품 가게 주인에게.\n\n"
                         + "그 물건은 아직 그곳에 있습니까?\n"
                         + "무대 조명이 꺼진 뒤에도 그 자리만큼은 늘 조용했지요.\n\n"
-                        + "— 전 극장 소품 담당자 올림\n\n"
-                        + "--- [두 번째 편지] ---\n"
+                        + "— 전 극장 소품 담당자 올림");
+        CLUE_HOTSPOTS.put("E01_1", List.of("그 물건은 아직 그곳에 있습니까?", "전 극장 소품 담당자"));
+
+        CLUE_TEXTS.put("E01_2",
+                "[두 번째 편지]\n"
                         + "10월 14일\n"
                         + "골동품 가게 주인에게.\n\n"
                         + "그 물건은 아직 그곳에 있습니까?\n"
                         + "톱니가 맞물리듯 해마다 이 날이 오면 마음이 먼저 움직입니다.\n\n"
-                        + "— 시계 수리공 올림\n\n"
-                        + "--- [세 번째 편지] ---\n"
+                        + "— 시계 수리공 올림");
+        CLUE_HOTSPOTS.put("E01_2", List.of("그 물건은 아직 그곳에 있습니까?", "시계 수리공"));
+
+        CLUE_TEXTS.put("E01_3",
+                "[세 번째 편지]\n"
                         + "10월 14일\n"
                         + "골동품 가게 주인에게.\n\n"
                         + "그 물건은 아직 그곳에 있습니까?\n"
                         + "잊지 않고 건네준 차례 덕분에 오늘도 한 줄을 적습니다.\n\n"
                         + "— 전직 교사 올림");
-        CLUE_HOTSPOTS.put("E01", List.of("그 물건은 아직 그곳에 있습니까?", "전 극장 소품 담당자", "시계 수리공", "전직 교사"));
-
+        CLUE_HOTSPOTS.put("E01_3", List.of("그 물건은 아직 그곳에 있습니까?", "전직 교사"));
         CLUE_TEXTS.put("E02",
                 "\"편지 뒤에 숨겨진 게 분명 있을 겁니다.\"\n"
                         + "가게 주인 에드먼드는 팔짱을 낀 채 창밖을 바라보며 말했다.\n"
@@ -133,6 +143,11 @@ public class InspectPanel extends JPanel {
                         + "가게 한켠에 놓인 은제 새장.\n"
                         + "찻잔 옆 이쑤시개로 받침대 밑면 구멍을 누르자 작은 서랍이 열렸고, 안에는 마지막 공연 날 함께 찍은 단체사진이 접혀 있었다.");
         CLUE_HOTSPOTS.put("E14", List.of("마지막 공연 날 함께 찍은 단체사진"));
+        CLUE_BG_MAP.put("E01_1", "resources/letter1_bg.png");
+        CLUE_BG_MAP.put("E01_2", "resources/letter2_bg.png");
+        CLUE_BG_MAP.put("E01_3", "resources/letter3_bg.png");
+        CLUE_BG_MAP.put("E02", "resources/office_bg.png");
+        CLUE_BG_MAP.put("E03", "resources/office_bg.png");
     }
 
 
@@ -162,28 +177,54 @@ public class InspectPanel extends JPanel {
     private String currentCode = "";
     private int currentDay = 1;
     private final java.util.Set<HotspotSpan> collectedSpans = new java.util.HashSet<>();
+    private Image currentBgImage;
 
     public InspectPanel(GameFrame gameFrame) {
         this.gameFrame = gameFrame;
         setLayout(new BorderLayout(8, 8));
-        setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+        setBorder(BorderFactory.createEmptyBorder(14, 18, 14, 18));
 
-        clueTitleLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
+        clueTitleLabel.setFont(new Font("Serif", Font.BOLD, 18));
+        clueTitleLabel.setForeground(new Color(248, 232, 198));
+
         hintLabel.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        hintLabel.setForeground(new Color(90, 90, 90));
+        hintLabel.setForeground(new Color(224, 198, 152));
 
         JPanel topHeader = new JPanel(new BorderLayout(4, 4));
+        topHeader.setOpaque(false);
         topHeader.add(clueTitleLabel, BorderLayout.NORTH);
         topHeader.add(hintLabel, BorderLayout.SOUTH);
 
         clueTextPane.setEditable(false);
         clueTextPane.setFont(new Font("SansSerif", Font.PLAIN, 15));
-        clueTextPane.setMargin(new java.awt.Insets(12, 14, 12, 14));
+        clueTextPane.setMargin(new java.awt.Insets(14, 18, 14, 18));
+        clueTextPane.setOpaque(true);
+        clueTextPane.setBackground(new Color(246, 232, 202));
 
         JScrollPane bodyScroll = new JScrollPane(clueTextPane);
-        bodyScroll.setBorder(BorderFactory.createTitledBorder("단서 내용"));
+        bodyScroll.setOpaque(false);
+        bodyScroll.getViewport().setOpaque(false);
+        bodyScroll.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(new Color(184, 136, 72), 1),
+                "단서 내용",
+                0,
+                0,
+                new Font("SansSerif", Font.BOLD, 12),
+                new Color(242, 212, 156)
+        ));
 
+        btnBackToRoom.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btnBackToRoom.setBackground(new Color(246, 232, 202));
+        btnBackToRoom.setForeground(new Color(42, 26, 14));
+        btnBackToRoom.setFocusPainted(false);
+        btnBackToRoom.setContentAreaFilled(false);
+        btnBackToRoom.setOpaque(true);
+        btnBackToRoom.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(184, 136, 72), 2),
+                BorderFactory.createEmptyBorder(6, 14, 6, 14)
+        ));
         JPanel bottomBar = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        bottomBar.setOpaque(false);
         bottomBar.add(btnBackToRoom);
 
         add(topHeader, BorderLayout.NORTH);
@@ -192,6 +233,31 @@ public class InspectPanel extends JPanel {
 
         bindTextInteractions();
         btnBackToRoom.addActionListener(e -> gameFrame.showCard(GameFrame.CARD_ROOM));
+    }private void updateBackgroundForCode(String code) {
+        String path = CLUE_BG_MAP.getOrDefault(code, "resources/office_bg.png");
+        ImageIcon icon = new ImageIcon(path);
+        currentBgImage = (icon.getIconWidth() > 0) ? icon.getImage() : null;
+        repaint();
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+
+        int w = getWidth();
+        int h = getHeight();
+
+        if (currentBgImage != null) {
+            g2.drawImage(currentBgImage, 0, 0, w, h, this);
+            g2.setColor(new Color(14, 9, 5, 130));
+            g2.fillRect(0, 0, w, h);
+        } else {
+            g2.setColor(new Color(34, 22, 14));
+            g2.fillRect(0, 0, w, h);
+        }
+        g2.dispose();
     }
 
     private void bindTextInteractions() {
@@ -251,6 +317,8 @@ public class InspectPanel extends JPanel {
         this.currentSpans.clear();
         this.collectedSpans.clear();
 
+        updateBackgroundForCode(currentCode);
+
         String body = CLUE_TEXTS.getOrDefault(
                 currentCode,
                 this.currentItemLabel + "에 대한 조사 기록입니다."
@@ -281,8 +349,8 @@ public class InspectPanel extends JPanel {
         StyledDocument doc = clueTextPane.getStyledDocument();
 
         SimpleAttributeSet normalStyle = new SimpleAttributeSet();
-        StyleConstants.setForeground(normalStyle, Color.BLACK);
-        StyleConstants.setBackground(normalStyle, clueTextPane.getBackground());
+        StyleConstants.setForeground(normalStyle, new Color(42, 26, 14));
+        StyleConstants.setBackground(normalStyle, new Color(246, 232, 202));
         StyleConstants.setUnderline(normalStyle, false);
         StyleConstants.setBold(normalStyle, false);
         doc.setCharacterAttributes(0, doc.getLength(), normalStyle, true);
@@ -290,46 +358,44 @@ public class InspectPanel extends JPanel {
         for (HotspotSpan span : currentSpans) {
             SimpleAttributeSet attr = new SimpleAttributeSet();
             if (span == hoveredSpan) {
-                StyleConstants.setBackground(attr, new Color(255, 243, 160));
+                StyleConstants.setBackground(attr, new Color(255, 235, 145));
                 StyleConstants.setUnderline(attr, true);
                 StyleConstants.setBold(attr, true);
                 StyleConstants.setForeground(attr, new Color(120, 60, 0));
             } else if (collectedSpans.contains(span)) {
-                StyleConstants.setBackground(attr, new Color(220, 242, 222));
+                StyleConstants.setBackground(attr, new Color(214, 238, 212));
                 StyleConstants.setUnderline(attr, true);
+            } else {
+                StyleConstants.setForeground(attr, new Color(45, 75, 130));
             }
-            else {
-                // 평상시에도 살짝 단서 티가 나게 하려면 아래 주석을 해제하세요.
-                 StyleConstants.setForeground(attr, new Color(45, 75, 130));
-            }
-        doc.setCharacterAttributes(span.start, span.end - span.start, attr, true);
+            doc.setCharacterAttributes(span.start, span.end - span.start, attr, true);
         }
     }
 
-private void collectCurrentClue(HotspotSpan clickedSpan) {
-    int evidenceId = parseEvidenceId(currentCode);
-    if (evidenceId <= 0) {
-        return;
+    private void collectCurrentClue(HotspotSpan clickedSpan) {
+        int evidenceId = parseEvidenceId(currentCode);
+        if (evidenceId <= 0) {
+            return;
+        }
+
+        boolean alreadyClickedThisSpan = collectedSpans.contains(clickedSpan);
+        collectedSpans.add(clickedSpan);
+        applySpanStyles();
+
+        Evidence item = new Evidence(
+                evidenceId, "단서", currentItemLabel, currentItemLabel, currentItemLabel, currentDay, true
+        );
+        boolean added = gameFrame.getBoard().addEvidence(item);
+
+        if (!alreadyClickedThisSpan && added) {
+            gameFrame.appendLog(currentDay + "일차 증거 수집 (+2점): [" + clickedSpan.phrase + "] → " + currentItemLabel);
+        } else if (!alreadyClickedThisSpan) {
+            gameFrame.appendLog("단서 조각 확인: [" + clickedSpan.phrase + "] (" + currentItemLabel + ")");
+        } else {
+            gameFrame.appendLog("이미 확인한 단서 조각입니다: [" + clickedSpan.phrase + "]");
+        }
+        gameFrame.refreshAllAfterAction();
     }
-
-    boolean alreadyClickedThisSpan = collectedSpans.contains(clickedSpan);
-    collectedSpans.add(clickedSpan);
-    applySpanStyles();
-
-    Evidence item = new Evidence(
-            evidenceId, "단서", currentItemLabel, currentItemLabel, currentItemLabel, currentDay, true
-    );
-    boolean added = gameFrame.getBoard().addEvidence(item);
-
-    if (!alreadyClickedThisSpan && added) {
-        gameFrame.appendLog(currentDay + "일차 증거 수집 (+2점): [" + clickedSpan.phrase + "] → " + currentItemLabel);
-    } else if (!alreadyClickedThisSpan) {
-        gameFrame.appendLog("단서 조각 확인: [" + clickedSpan.phrase + "] (" + currentItemLabel + ")");
-    } else {
-        gameFrame.appendLog("이미 확인한 단서 조각입니다: [" + clickedSpan.phrase + "]");
-    }
-    gameFrame.refreshAllAfterAction();
-}
 
     private String extractCode(String label) {
         if (label == null || label.isBlank()) {
