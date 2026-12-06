@@ -7,41 +7,161 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.event.MouseMotionAdapter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
+import javax.swing.JTextPane;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.SimpleAttributeSet;
+import javax.swing.text.StyleConstants;
+import javax.swing.text.StyledDocument;
 import model.Evidence;
 
 public class InspectPanel extends JPanel {
-    private static final Map<String, String> CLUE_TEXTS = Map.ofEntries(
-            Map.entry("E01", "의뢰인이 가져온 편지 세 통입니다. 해마다 다른 발신인 이름으로 도착한 기록이 남아 있습니다."),
-            Map.entry("E02", "에드먼드의 최초 진술입니다. 편지 뒤에 숨겨진 보물이 있을 것이라 믿고 찾아왔다고 말합니다."),
-            Map.entry("E03", "우체국 발송 기록입니다. 매년 특정 시기에 맞춰 발송된 흔적이 확인됩니다."),
-            Map.entry("E04", "소품 담당자 연락 기록입니다. 과거 극장 무대 소품과 은제 새장에 대한 이야기가 나옵니다."),
-            Map.entry("E05", "시계 수리공 연락 기록입니다. 정교한 잠금장치나 새장 구조와 관련된 단서가 있습니다."),
-            Map.entry("E06", "전직 교사 연락 기록입니다. 옛 극장과 관련된 인물들의 기억과 인연이 이어집니다."),
-            Map.entry("E07", "10월 15일 신문 기사입니다. 과거 극장 공연과 그날의 사건에 관한 기사가 실려 있습니다."),
-            Map.entry("E08", "가게 수령 장부입니다. 물품이 오간 날짜와 기록을 통해 숨겨진 정황을 파악할 수 있습니다."),
-            Map.entry("E09", "숨겨진 네 번째 편지입니다. 세 통의 편지 뒤에 감춰져 있던 또 다른 메시지가 담겨 있습니다."),
-            Map.entry("E10", "숨겨진 다섯 번째 편지입니다. 약속의 끝과 모임에 관한 결정적인 단서가 들어 있습니다."),
-            Map.entry("E11", "공연·소품 인수 기록입니다. 극장 폐관 전후로 소품들이 누구에게 넘어갔는지 적혀 있습니다."),
-            Map.entry("E12", "전 주인 발송 명부·메모입니다. 매년 편지를 부치게 된 경위와 메모가 남아 있습니다."),
-            Map.entry("E13", "수리 메모입니다. 새장 받침대와 열쇠 서랍 구조에 대한 메모가 적혀 있습니다."),
-            Map.entry("E14", "은제 새장 관찰 기록입니다. 찻잔 옆 이쑤시개와 받침대 밑면 구멍 등 세부 흔적을 살핍니다.")
-    );
+    private static final Map<String, String> CLUE_TEXTS = new LinkedHashMap<>();
+    private static final Map<String, List<String>> CLUE_HOTSPOTS = new LinkedHashMap<>();
+
+    static {
+        CLUE_TEXTS.put("E01",
+                "--- [첫 번째 편지] ---\n"
+                        + "10월 14일\n"
+                        + "골동품 가게 주인에게.\n\n"
+                        + "그 물건은 아직 그곳에 있습니까?\n"
+                        + "무대 조명이 꺼진 뒤에도 그 자리만큼은 늘 조용했지요.\n\n"
+                        + "— 전 극장 소품 담당자 올림\n\n"
+                        + "--- [두 번째 편지] ---\n"
+                        + "10월 14일\n"
+                        + "골동품 가게 주인에게.\n\n"
+                        + "그 물건은 아직 그곳에 있습니까?\n"
+                        + "톱니가 맞물리듯 해마다 이 날이 오면 마음이 먼저 움직입니다.\n\n"
+                        + "— 시계 수리공 올림\n\n"
+                        + "--- [세 번째 편지] ---\n"
+                        + "10월 14일\n"
+                        + "골동품 가게 주인에게.\n\n"
+                        + "그 물건은 아직 그곳에 있습니까?\n"
+                        + "잊지 않고 건네준 차례 덕분에 오늘도 한 줄을 적습니다.\n\n"
+                        + "— 전직 교사 올림");
+        CLUE_HOTSPOTS.put("E01", List.of("그 물건은 아직 그곳에 있습니까?", "전 극장 소품 담당자", "시계 수리공", "전직 교사"));
+
+        CLUE_TEXTS.put("E02",
+                "\"편지 뒤에 숨겨진 게 분명 있을 겁니다.\"\n"
+                        + "가게 주인 에드먼드는 팔짱을 낀 채 창밖을 바라보며 말했다.\n"
+                        + "\"해마다 똑같은 문장으로 편지가 오는데, 그냥 안부 묻자고 이 수고를 할 리가 없잖아요.\"");
+        CLUE_HOTSPOTS.put("E02", List.of("편지 뒤에 숨겨진 게 분명 있을 겁니다.", "해마다 똑같은 문장으로 편지가 오는데"));
+
+        CLUE_TEXTS.put("E03",
+                "[항구 우체국 야간 접수 원부]\n"
+                        + "일시: 매년 10월 14일 21:40\n"
+                        + "수취인: 항구 골목 골동품 가게\n"
+                        + "특이사항: 발신인 성명과 필체는 매년 상이하나 발송일(10월 14일)은 변함없음.");
+        CLUE_HOTSPOTS.put("E03", List.of("10월 14일", "발신인 성명과 필체는 매년 상이"));
+
+        CLUE_TEXTS.put("E04",
+                "\"은제 새장은 백조좌 무대 위에서 늘 빛나던 물건이었어요.\n"
+                        + "내 차례가 됐을 때 10월 14일에 맞춰 편지를 부쳤을 뿐입니다. 다음 사람이 누군지는 미리 정해져 있었죠.\"\n"
+                        + "— 소품 담당자 진술 메모");
+        CLUE_HOTSPOTS.put("E04", List.of("은제 새장은 백조좌 무대 위에서 늘 빛나던 물건", "다음 사람이 누군지는 미리 정해져 있었죠."));
+
+        CLUE_TEXTS.put("E05",
+                "\"새장 받침대 바닥 쪽에 작은 구멍과 열쇠 서랍 장치를 손봐둔 적이 있어요.\n"
+                        + "편지를 이어가는 건 그 시절을 기억하는 사람들의 약속이었으니까요.\"\n"
+                        + "— 시계 수리공 진술 메모");
+        CLUE_HOTSPOTS.put("E05", List.of("작은 구멍과 열쇠 서랍 장치", "그 시절을 기억하는 사람들의 약속"));
+
+        CLUE_TEXTS.put("E06",
+                "\"누군가에게 무언가를 뺏으려던 게 아니에요.\n"
+                        + "10월 14일만 되면 그 시절 사람들이 서로 무사한지 확인하고 싶었을 뿐이에요.\"\n"
+                        + "— 전직 교사 진술 메모");
+        CLUE_HOTSPOTS.put("E06", List.of("서로 무사한지 확인하고 싶었을 뿐이에요."));
+
+        CLUE_TEXTS.put("E07",
+                "[항구 주보 · 문화면 스크랩]\n"
+                        + "10월 14일\n"
+                        + "백조좌 극장, 마지막 공연 <새가 떠난 자리> 성황리 막 내려.\n"
+                        + "노후화로 문을 닫는 극장의 마지막 무대에는 은제 새장이 함께 올랐다.");
+        CLUE_HOTSPOTS.put("E07", List.of("10월 14일", "마지막 공연 <새가 떠난 자리>"));
+
+        CLUE_TEXTS.put("E08",
+                "[가게 수령·보관 장부]\n"
+                        + "10월 14일 도착 편지 — 총 5건 기록됨.\n"
+                        + "(1~3번째 항목 옆에 체크 표시, 4~5번째 항목 비고란에 주인장 자필 메모 흔적)");
+        CLUE_HOTSPOTS.put("E08", List.of("총 5건 기록됨", "주인장 자필 메모 흔적"));
+
+        CLUE_TEXTS.put("E09",
+                "10월 14일\n"
+                        + "에드먼드에게.\n\n"
+                        + "그 물건은 아직 그곳에 있습니까?\n"
+                        + "네가 찾던 보물 지도는 어디에도 없습니다. 다만 우리가 함께 보낸 시간이 아직 거기 남아 있을 뿐입니다.\n\n"
+                        + "— 이름을 남기지 않은 발신인");
+        CLUE_HOTSPOTS.put("E09", List.of("네가 찾던 보물 지도는 어디에도 없습니다.", "우리가 함께 보낸 시간이 아직 거기 남아 있을 뿐입니다."));
+
+        CLUE_TEXTS.put("E10",
+                "10월 14일\n"
+                        + "그곳에 모일 모두에게.\n\n"
+                        + "이제 긴 약속을 마무리하려고 합니다.\n"
+                        + "그 물건은 아직 그곳에 있습니까?\n"
+                        + "오늘 밤, 오래된 극장에서 다시 만나요. 끝을 함께 맺읍시다.\n\n"
+                        + "— 엘리너 올림");
+        CLUE_HOTSPOTS.put("E10", List.of("이제 긴 약속을 마무리하려고 합니다.", "오래된 극장에서 다시 만나요.", "엘리너"));
+
+        CLUE_TEXTS.put("E11",
+                "[백조좌 소품·비품 인수인계서]\n"
+                        + "인수자: 구 골동품 가게 주인\n"
+                        + "인수 품목: 은제 새장 외 무대 소품 일체. \"극장이 사라져도 기억까지 묻지는 말자\"는 인수 메모 첨부.");
+        CLUE_HOTSPOTS.put("E11", List.of("구 골동품 가게 주인", "은제 새장 외 무대 소품 일체"));
+
+        CLUE_TEXTS.put("E12",
+                "[전 가게 주인 수첩 메모]\n"
+                        + "10월 14일.\n"
+                        + "순서를 정해 편지를 띄우기로 했다. 누군가 먼저 묻고, 누군가 답하며, 언젠가 멈출 날이 오면 그때는 다 함께 웃으며 끝내기로.");
+        CLUE_HOTSPOTS.put("E12", List.of("순서를 정해 편지를 띄우기로 했다.", "다 함께 웃으며 끝내기로."));
+
+        CLUE_TEXTS.put("E13",
+                "[수리공 메모 조각]\n"
+                        + "받침대 밑면의 작은 구멍을 얇은 막대(이쑤시개 등)로 누르면 숨겨진 서랍이 열리도록 세공해 둠.");
+        CLUE_HOTSPOTS.put("E13", List.of("받침대 밑면의 작은 구멍", "숨겨진 서랍이 열리도록 세공"));
+
+        CLUE_TEXTS.put("E14",
+                "[은제 새장 관찰 기록]\n"
+                        + "가게 한켠에 놓인 은제 새장.\n"
+                        + "찻잔 옆 이쑤시개로 받침대 밑면 구멍을 누르자 작은 서랍이 열렸고, 안에는 마지막 공연 날 함께 찍은 단체사진이 접혀 있었다.");
+        CLUE_HOTSPOTS.put("E14", List.of("마지막 공연 날 함께 찍은 단체사진"));
+    }
+
+
+    private static class HotspotSpan {
+        final int start;
+        final int end;
+        final String phrase;
+
+        HotspotSpan(int start, int end, String phrase) {
+            this.start = start;
+            this.end = end;
+            this.phrase = phrase;
+        }
+    }
 
     private final GameFrame gameFrame;
 
     private final JLabel clueTitleLabel = new JLabel("<단서 이름>");
-    private final JTextArea clueBodyArea = new JTextArea(12, 50);
-    private final JPanel clueHotspotPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
+    private final JLabel hintLabel = new JLabel("문서 속 핵심 구절에 마우스를 올리면 밑줄이 표시됩니다. 클릭해서 단서를 수집하세요.");
+    private final JTextPane clueTextPane = new JTextPane();
     private final JButton btnBackToRoom = new JButton("메인으로 돌아가기");
 
+    private final List<HotspotSpan> currentSpans = new ArrayList<>();
+    private HotspotSpan hoveredSpan = null;
+
     private String currentItemLabel = "";
+    private String currentCode = "";
+    private int currentDay = 1;
+    private final java.util.Set<HotspotSpan> collectedSpans = new java.util.HashSet<>();
 
     public InspectPanel(GameFrame gameFrame) {
         this.gameFrame = gameFrame;
@@ -49,44 +169,167 @@ public class InspectPanel extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
 
         clueTitleLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
-        clueTitleLabel.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+        hintLabel.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        hintLabel.setForeground(new Color(90, 90, 90));
 
-        clueBodyArea.setEditable(false);
-        clueBodyArea.setLineWrap(true);
-        clueBodyArea.setWrapStyleWord(true);
-        clueBodyArea.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        JPanel topHeader = new JPanel(new BorderLayout(4, 4));
+        topHeader.add(clueTitleLabel, BorderLayout.NORTH);
+        topHeader.add(hintLabel, BorderLayout.SOUTH);
 
-        JScrollPane bodyScroll = new JScrollPane(clueBodyArea);
+        clueTextPane.setEditable(false);
+        clueTextPane.setFont(new Font("SansSerif", Font.PLAIN, 15));
+        clueTextPane.setMargin(new java.awt.Insets(12, 14, 12, 14));
+
+        JScrollPane bodyScroll = new JScrollPane(clueTextPane);
         bodyScroll.setBorder(BorderFactory.createTitledBorder("단서 내용"));
-
-        clueHotspotPanel.setBorder(BorderFactory.createTitledBorder("단서 조각 (마우스 가까이 대면 하이라이트 · 클릭 시 수집)"));
 
         JPanel bottomBar = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         bottomBar.add(btnBackToRoom);
 
-        JPanel southGroup = new JPanel(new BorderLayout(4, 6));
-        southGroup.add(clueHotspotPanel, BorderLayout.CENTER);
-        southGroup.add(bottomBar, BorderLayout.SOUTH);
-
-        add(clueTitleLabel, BorderLayout.NORTH);
+        add(topHeader, BorderLayout.NORTH);
         add(bodyScroll, BorderLayout.CENTER);
-        add(southGroup, BorderLayout.SOUTH);
+        add(bottomBar, BorderLayout.SOUTH);
 
+        bindTextInteractions();
         btnBackToRoom.addActionListener(e -> gameFrame.showCard(GameFrame.CARD_ROOM));
+    }
+
+    private void bindTextInteractions() {
+        clueTextPane.addMouseMotionListener(new MouseMotionAdapter() {
+            @Override
+            public void mouseMoved(MouseEvent e) {
+                int pos = clueTextPane.viewToModel2D(e.getPoint());
+                HotspotSpan hit = findSpanAt(pos);
+                if (hit != hoveredSpan) {
+                    hoveredSpan = hit;
+                    clueTextPane.setCursor(hit != null
+                            ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+                            : Cursor.getDefaultCursor());
+                    applySpanStyles();
+                }
+            }
+        });
+
+        clueTextPane.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseExited(MouseEvent e) {
+                if (hoveredSpan != null) {
+                    hoveredSpan = null;
+                    clueTextPane.setCursor(Cursor.getDefaultCursor());
+                    applySpanStyles();
+                }
+            }
+
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                int pos = clueTextPane.viewToModel2D(e.getPoint());
+                HotspotSpan hit = findSpanAt(pos);
+                if (hit != null) {
+                    collectCurrentClue(hit);
+                }
+            }
+        });
+    }
+
+    private HotspotSpan findSpanAt(int pos) {
+        if (pos < 0) {
+            return null;
+        }
+        for (HotspotSpan span : currentSpans) {
+            if (pos >= span.start && pos < span.end) {
+                return span;
+            }
+        }
+        return null;
     }
 
     public void openItem(String itemLabel, int day) {
         this.currentItemLabel = itemLabel != null ? itemLabel : "";
-        String code = extractCode(this.currentItemLabel);
+        this.currentCode = extractCode(this.currentItemLabel);
+        this.currentDay = day;
+        this.hoveredSpan = null;
+        this.currentSpans.clear();
+        this.collectedSpans.clear();
+
         String body = CLUE_TEXTS.getOrDefault(
-                code,
-                this.currentItemLabel + "에 대한 조사 내용입니다. 단서 조각을 클릭해 수집해 보세요."
+                currentCode,
+                this.currentItemLabel + "에 대한 조사 기록입니다."
         );
+        String fullText = "[" + day + "일차 조사]\n\n" + body;
 
         clueTitleLabel.setText("<" + this.currentItemLabel + ">");
-        clueBodyArea.setText("[" + day + "일차 조사]\n\n" + body);
-        rebuildClueChips(this.currentItemLabel, code, day);
+        clueTextPane.setText(fullText);
+        clueTextPane.setCaretPosition(0);
+
+        List<String> phrases = CLUE_HOTSPOTS.getOrDefault(currentCode, List.of());
+        for (String phrase : phrases) {
+            int searchFrom = 0;
+            while (searchFrom < fullText.length()) {
+                int idx = fullText.indexOf(phrase, searchFrom);
+                if (idx == -1) {
+                    break;
+                }
+                currentSpans.add(new HotspotSpan(idx, idx + phrase.length(), phrase));
+                searchFrom = idx + phrase.length();
+            }
+        }
+
+        applySpanStyles();
     }
+
+    private void applySpanStyles() {
+        StyledDocument doc = clueTextPane.getStyledDocument();
+
+        SimpleAttributeSet normalStyle = new SimpleAttributeSet();
+        StyleConstants.setForeground(normalStyle, Color.BLACK);
+        StyleConstants.setBackground(normalStyle, clueTextPane.getBackground());
+        StyleConstants.setUnderline(normalStyle, false);
+        StyleConstants.setBold(normalStyle, false);
+        doc.setCharacterAttributes(0, doc.getLength(), normalStyle, true);
+
+        for (HotspotSpan span : currentSpans) {
+            SimpleAttributeSet attr = new SimpleAttributeSet();
+            if (span == hoveredSpan) {
+                StyleConstants.setBackground(attr, new Color(255, 243, 160));
+                StyleConstants.setUnderline(attr, true);
+                StyleConstants.setBold(attr, true);
+                StyleConstants.setForeground(attr, new Color(120, 60, 0));
+            } else if (collectedSpans.contains(span)) {
+                StyleConstants.setBackground(attr, new Color(220, 242, 222));
+                StyleConstants.setUnderline(attr, true);
+            }
+            else {
+                // 평상시에도 살짝 단서 티가 나게 하려면 아래 주석을 해제하세요.
+                 StyleConstants.setForeground(attr, new Color(45, 75, 130));
+            }
+        doc.setCharacterAttributes(span.start, span.end - span.start, attr, true);
+        }
+    }
+
+private void collectCurrentClue(HotspotSpan clickedSpan) {
+    int evidenceId = parseEvidenceId(currentCode);
+    if (evidenceId <= 0) {
+        return;
+    }
+
+    boolean alreadyClickedThisSpan = collectedSpans.contains(clickedSpan);
+    collectedSpans.add(clickedSpan);
+    applySpanStyles();
+
+    Evidence item = new Evidence(
+            evidenceId, "단서", currentItemLabel, currentItemLabel, currentItemLabel, currentDay, true
+    );
+    boolean added = gameFrame.getBoard().addEvidence(item);
+
+    if (!alreadyClickedThisSpan && added) {
+        gameFrame.appendLog(currentDay + "일차 증거 수집 (+2점): [" + clickedSpan.phrase + "] → " + currentItemLabel);
+    } else if (!alreadyClickedThisSpan) {
+        gameFrame.appendLog("단서 조각 확인: [" + clickedSpan.phrase + "] (" + currentItemLabel + ")");
+    } else {
+        gameFrame.appendLog("이미 확인한 단서 조각입니다: [" + clickedSpan.phrase + "]");
+    }
+    gameFrame.refreshAllAfterAction();
+}
 
     private String extractCode(String label) {
         if (label == null || label.isBlank()) {
@@ -95,56 +338,14 @@ public class InspectPanel extends JPanel {
         return label.split("-")[0].trim();
     }
 
-    private void rebuildClueChips(String itemLabel, String code, int day) {
-        clueHotspotPanel.removeAll();
-        if (!code.isBlank()) {
-            String[] chips = { code + " 단서 조각", "핵심 키워드 수집" };
-            for (String chipText : chips) {
-                JButton chip = new JButton(chipText);
-                chip.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-                chip.setFocusPainted(false);
-
-                Color normalBg = chip.getBackground();
-                Color hoverBg = new Color(255, 238, 173);
-
-                chip.addMouseListener(new MouseAdapter() {
-                    @Override
-                    public void mouseEntered(MouseEvent e) {
-                        chip.setBackground(hoverBg);
-                        chip.setBorder(BorderFactory.createLineBorder(Color.DARK_GRAY, 2));
-                    }
-
-                    @Override
-                    public void mouseExited(MouseEvent e) {
-                        chip.setBackground(normalBg);
-                        chip.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
-                    }
-
-                    @Override
-                    public void mouseClicked(MouseEvent e) {
-                        collectEvidence(itemLabel, code, day);
-                    }
-                });
-                clueHotspotPanel.add(chip);
-            }
+    private int parseEvidenceId(String code) {
+        if (code == null || code.length() < 3) {
+            return -1;
         }
-        clueHotspotPanel.revalidate();
-        clueHotspotPanel.repaint();
-    }
-
-    private void collectEvidence(String selected, String code, int day) {
-        int evidenceId = Integer.parseInt(code.substring(1, 3));
-        Evidence item = new Evidence(
-                evidenceId, "단서", selected, selected, selected, day, true
-        );
-        boolean added = gameFrame.getBoard().addEvidence(item);
-        if (added) {
-            clueBodyArea.append("\n\n[수집 완료] " + selected + " / 현재 키워드: " + gameFrame.getBoard().getKeywords());
-            gameFrame.appendLog(day + "일차 증거 수집 (+2점): " + selected);
-        } else {
-            clueBodyArea.append("\n\n[이미 수집됨] " + selected);
-            gameFrame.appendLog("이미 수집한 증거입니다: " + selected);
+        try {
+            return Integer.parseInt(code.substring(1, 3));
+        } catch (NumberFormatException e) {
+            return -1;
         }
-        gameFrame.refreshAllAfterAction();
     }
 }
