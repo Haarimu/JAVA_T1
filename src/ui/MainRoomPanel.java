@@ -25,6 +25,9 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
+import java.util.HashSet;
+import java.util.Set;
+import javax.swing.JOptionPane;
 
 public class MainRoomPanel extends JPanel {
     private final GameFrame gameFrame;
@@ -48,6 +51,29 @@ public class MainRoomPanel extends JPanel {
 
     private int currentDay = 1;
 
+    private final Set<String> inspectedClues = new HashSet<>();
+
+    private boolean confirmNextDay() {
+        List<String> clues = DAY_CLUES.get(currentDay - 1);
+        int remaining = 0;
+        for (String clue : clues) {
+            if (!inspectedClues.contains(clue)) {
+                remaining++;
+            }
+        }
+        if (remaining == 0) {
+            return true;
+        }
+        Object[] opts = {"예", "아니오"};
+        int choice = JOptionPane.showOptionDialog(
+                this,
+                "아직 확인하지 않은 단서가 " + remaining + "개 있습니다.\n정말 넘어가시겠습니까?",
+                "확인",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE,
+                null, opts, opts[1]);   // 기본 선택은 "아니오"
+        return choice == 0;
+    }
     public MainRoomPanel(GameFrame gameFrame) {
         this.gameFrame = gameFrame;
         setLayout(null); // 손그림의 공간 좌표 비율에 맞춰 배치
@@ -142,6 +168,9 @@ public class MainRoomPanel extends JPanel {
         btnBoard.addActionListener(e -> gameFrame.showCard(GameFrame.CARD_BOARD));
 
         btnNextDay.addActionListener(e -> {
+            if (!confirmNextDay()) {
+                return;
+            }
             if (currentDay < 4) {
                 setDay(currentDay + 1);
                 gameFrame.appendLog(currentDay + "일차가 시작되었습니다.");
@@ -156,6 +185,7 @@ public class MainRoomPanel extends JPanel {
             final int slotIndex = i;
             clueButtons.get(i).addActionListener(e -> {
                 String label = clueButtons.get(slotIndex).getText();
+                inspectedClues.add(label);
                 gameFrame.openInspect(label, currentDay);
             });
         }
