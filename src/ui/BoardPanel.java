@@ -134,7 +134,11 @@ public class BoardPanel extends JPanel {
                 resultArea.setText("연결할 단서(키워드)를 하나 이상 선택해 주세요.");
                 return;
             }
-            String ruleId = selectedRuleLabel.split("-")[0].trim();
+            String ruleId = RULE_LABELS.entrySet().stream()
+                    .filter(entry -> entry.getValue().equals(selectedRuleLabel))
+                    .map(Map.Entry::getKey)
+                    .findFirst()
+                    .orElse("");
             String outcome = String.valueOf(board.connect(ruleId, new HashSet<>(selectedKeywordIds)));
 
             String readableSelected = selectedKeywordIds.stream()
