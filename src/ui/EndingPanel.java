@@ -12,6 +12,7 @@ import java.awt.Image;
 import java.awt.Insets;
 import java.awt.RenderingHints;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -33,6 +34,7 @@ public class EndingPanel extends JPanel {
     private final JLabel endingTitleLabel = new JLabel("엔딩 대기 중", SwingConstants.CENTER);
     private final JTextArea endingBodyArea = new JTextArea(3, 50);
     private final JButton btnRetryTruth = new JButton("다시추리");
+    private final JButton btnBackToTitle = new JButton("메인 화면으로");
 
     private Image panelBgImage;
 
@@ -50,6 +52,8 @@ public class EndingPanel extends JPanel {
         }
 
         styleRetryButton(btnRetryTruth);
+        styleRetryButton(btnBackToTitle);
+        btnBackToTitle.setBackground(PAPER_BG);   // 주 버튼(다시추리)과 구분되도록 종이색
 
         JPanel centerSpacer = new JPanel();
         centerSpacer.setOpaque(false);
@@ -122,6 +126,8 @@ public class EndingPanel extends JPanel {
 
         JPanel rightBtnPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 2));
         rightBtnPanel.setOpaque(false);
+        rightBtnPanel.add(btnBackToTitle);
+        rightBtnPanel.add(Box.createHorizontalStrut(8));
         rightBtnPanel.add(btnRetryTruth);
 
         lower.add(descScroll, BorderLayout.CENTER);
@@ -131,6 +137,12 @@ public class EndingPanel extends JPanel {
 
     private void bindEvents() {
         btnRetryTruth.addActionListener(e -> gameFrame.retryFinalTruth());
+        btnBackToTitle.addActionListener(e -> gameFrame.restartToTitle());
+    }
+
+    /** '다시추리' 버튼을 보이거나 숨긴다 (의뢰 거절 엔딩에서는 숨김). */
+    public void setRetryAvailable(boolean available) {
+        btnRetryTruth.setVisible(available);
     }
 
     public void showEnding(String title, String body, boolean isTrueEnding, String photoCaption) {

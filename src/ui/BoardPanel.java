@@ -87,7 +87,7 @@ public class BoardPanel extends JPanel {
     private Image boardBgImage;
 
     private final JButton btnThatIsIt = new JButton("이거다!");
-    private final JButton btnBackToRoom = new JButton("메인으로 돌아가기");
+    private final JButton btnBackToRoom = new JButton("현장으로 돌아가기");
     private final JButton btnOpenNotebook = new JButton("수집한 단서 확인");
     private final List<String> selectedKeywordIds = new ArrayList<>();
 

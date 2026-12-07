@@ -420,9 +420,11 @@ public class GameFrame extends JFrame {
         String body;
         String caption = null;
         boolean showTrueImage = false;
+        String endingId;
 
         if (q3Choice == 1) {
             title = "배드 엔딩 — 잘못된 범인";
+            endingId = EndingCollection.BAD_WRONG;
             body = String.format(
                     "최종 추리 %d / 4 정답 (추리 +%d점, 총점 %d점)\n\n"
                             + "탐정: \"당신은 보물을 가로채려 했군요.\"\n"
@@ -432,6 +434,7 @@ public class GameFrame extends JFrame {
             );
         } else if (isTrueEnding) {
             title = "진엔딩 — 최고의 보물";
+            endingId = EndingCollection.TRUE_END;
             body = String.format(
                     "최종 추리 %d / 4 정답 (추리 +%d점, 총점 %d점)\n\n"
                             + "엘리너의 정체와 사진이 지닌 진짜 의미, 그리고 이어져 온 약속의 끝까지 모두 밝혀냈습니다. "
@@ -442,6 +445,7 @@ public class GameFrame extends JFrame {
             showTrueImage = true;
         } else if (isNormalEnding) {
             title = "노멀 엔딩 — 다섯 통의 편지";
+            endingId = EndingCollection.NORMAL_END;
             body = String.format(
                     "최종 추리 %d / 4 정답 (추리 +%d점, 총점 %d점)\n\n"
                             + "에드먼드: \"적어도 편지가 왜 왔는지는 알게 됐군요.\"\n"
@@ -450,6 +454,7 @@ public class GameFrame extends JFrame {
             );
         } else {
             title = "배드 엔딩 — 미완의 의뢰";
+            endingId = EndingCollection.BAD_INCOMPLETE;
             body = String.format(
                     "최종 추리 %d / 4 정답 (추리 +%d점, 총점 %d점)\n\n"
                             + "아직 결론을 내릴 만큼의 증거와 추리가 충분하지 않습니다. "
@@ -458,9 +463,32 @@ public class GameFrame extends JFrame {
             );
         }
 
+        EndingCollection.unlock(endingId);      // 엔딩 수집 목록에 기록
+        endingPanel.setRetryAvailable(true);    // 일반 엔딩에서는 '다시추리' 버튼 표시
         endingPanel.showEnding(title, body, showTrueImage, caption);
         appendLog("최종 추리 제출 완료: " + correctCount + "/4 정답, 총점 " + totalScore + "점 → " + title);
         showCard(CARD_ENDING);
+    }
+
+    /** 시작 화면에서 '수사를 시작하시겠습니까?'에 '아니오'를 골랐을 때의 엔딩 */
+    public void showRefusalEnding() {
+        EndingCollection.unlock(EndingCollection.REFUSED);
+        endingPanel.setRetryAvailable(false);   // 수사를 안 했으니 '다시추리'는 숨김
+        endingPanel.showEnding(
+                EndingCollection.titleOf(EndingCollection.REFUSED),
+                "의뢰인: \"아... 그렇습니까. 하긴, 모든 미스터리가 반드시 해답을 얻어야 하는 것은 아니겠지요.그렇다면 이 사건은 영영 미궁 속에 남겨두도록 하겠습니다. \"\n\n"
+                        + "음... 당신은 매정한 탐정입니다.\n\n"
+                        + "— THE END. 무관심한 목격자 —",
+                false, null);
+        appendLog("의뢰를 거절했습니다.진실은 누군가 밝혀주기를 기다렸으나, 당신은 그 부름에 응답하지 않았다.");
+        showCard(CARD_ENDING);
+    }
+
+    /** 엔딩 화면의 '메인 화면으로': 게임을 처음 상태로 되돌리기 위해 새 창을 띄우고 현재 창을 닫는다. */
+    public void restartToTitle() {
+        GameFrame next = new GameFrame();   // 새 GameFrame = 모든 패널/점수/일차가 초기화된 새 게임
+        next.setVisible(true);
+        dispose();
     }
 
     private boolean hasRequiredCluesAndCombos() {
