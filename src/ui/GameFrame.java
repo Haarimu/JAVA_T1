@@ -463,7 +463,7 @@ public class GameFrame extends JFrame {
             );
         }
 
-        EndingCollection.unlock(endingId);      // 엔딩 수집 목록에 기록
+        EndingCollection.unlock(endingId, body, showTrueImage);   // 제목·본문까지 저장 → 나중에 다시 볼 수 있음
         endingPanel.setRetryAvailable(true);    // 일반 엔딩에서는 '다시추리' 버튼 표시
         endingPanel.showEnding(title, body, showTrueImage, caption);
         appendLog("최종 추리 제출 완료: " + correctCount + "/4 정답, 총점 " + totalScore + "점 → " + title);
@@ -472,15 +472,24 @@ public class GameFrame extends JFrame {
 
     /** 시작 화면에서 '수사를 시작하시겠습니까?'에 '아니오'를 골랐을 때의 엔딩 */
     public void showRefusalEnding() {
-        EndingCollection.unlock(EndingCollection.REFUSED);
+        String body = "의뢰인: \"…그렇습니까. \n 하긴, 모든 미스터리가 반드시 해답을 얻어야 하는 것은 아니겠지요. \n 그렇다면 이 사건은 영영 미궁 속에 남겨두도록 하겠습니다. \"\n\n"
+                + "음... 당신은 매정한 탐정이군요.\n\n"
+                + "— THE END. 무관심한 목격자 —";
+        EndingCollection.unlock(EndingCollection.REFUSED, body, false);
         endingPanel.setRetryAvailable(false);   // 수사를 안 했으니 '다시추리'는 숨김
-        endingPanel.showEnding(
-                EndingCollection.titleOf(EndingCollection.REFUSED),
-                "의뢰인: \"아... 그렇습니까. \n 하긴, 모든 미스터리가 반드시 해답을 얻어야 하는 것은 아니겠지요. \n 그렇다면 이 사건은 영영 미궁 속에 남겨두도록 하겠습니다... \"\n\n"
-                        + "음... 당신은 매정한 탐정입니다.\n\n"
-                        + "— THE END. 무관심한 목격자 —",
-                false, null);
-        appendLog("의뢰를 거절했습니다.진실은 누군가 밝혀주기를 기다렸으나, 당신은 그 부름에 응답하지 않았다.");
+        endingPanel.showEnding(EndingCollection.titleOf(EndingCollection.REFUSED), body, false, null);
+        appendLog("진실은 누군가 밝혀주기를 기다렸으나, 당신은 그 부름에 응답하지 않았습니다.");
+        showCard(CARD_ENDING);
+    }
+
+    /** 시작 화면의 수집 목록에서 이미 본 엔딩을 눌렀을 때: 저장해 둔 내용을 엔딩 화면에 다시 띄운다. */
+    public void showSavedEnding(String endingId) {
+        EndingCollection.Record record = EndingCollection.get(endingId);
+        if (record == null) {
+            return;   // 아직 못 본 엔딩
+        }
+        endingPanel.setRetryAvailable(false);   // 다시 보기에서는 '다시추리' 숨김
+        endingPanel.showEnding(record.title, record.body, record.trueEnding, null);
         showCard(CARD_ENDING);
     }
 
