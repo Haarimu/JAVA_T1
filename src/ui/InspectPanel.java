@@ -190,7 +190,8 @@ public class InspectPanel extends JPanel {
     private String currentItemLabel = "";
     private String currentCode = "";
     private int currentDay = 1;
-    private final java.util.Set<HotspotSpan> collectedSpans = new java.util.HashSet<>();
+    private static final ClueHighlightManager highlightManager =
+            new ClueHighlightManager();
     private Image currentBgImage;
 
     public InspectPanel(GameFrame gameFrame) {
@@ -362,7 +363,6 @@ public class InspectPanel extends JPanel {
         this.currentDay = day;
         this.hoveredSpan = null;
         this.currentSpans.clear();
-        this.collectedSpans.clear();
 
         updateBackgroundForCode(currentCode);
         boolean isThreeLetterItem = "E01_1".equals(currentCode)
@@ -418,7 +418,8 @@ public class InspectPanel extends JPanel {
                 StyleConstants.setUnderline(attr, true);
                 StyleConstants.setBold(attr, true);
                 StyleConstants.setForeground(attr, new Color(120, 60, 0));
-            } else if (collectedSpans.contains(span)) {
+            } else if (highlightManager.isCollected(
+                    currentCode, span.start, span.end, span.phrase)) {
                 StyleConstants.setBackground(attr, new Color(214, 238, 212));
                 StyleConstants.setUnderline(attr, true);
             } else {
@@ -436,8 +437,20 @@ public class InspectPanel extends JPanel {
             return;
         }
 
-        boolean alreadyClickedThisSpan = collectedSpans.contains(clickedSpan);
-        collectedSpans.add(clickedSpan);
+        boolean alreadyClickedThisSpan = highlightManager.isCollected(
+                currentCode,
+                clickedSpan.start,
+                clickedSpan.end,
+                clickedSpan.phrase
+        );
+
+        highlightManager.collect(
+                currentCode,
+                clickedSpan.start,
+                clickedSpan.end,
+                clickedSpan.phrase
+        );
+
         applySpanStyles();
 
         Evidence item = new Evidence(
