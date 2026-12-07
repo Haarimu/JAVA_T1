@@ -180,7 +180,7 @@ public class InspectPanel extends JPanel {
     private final JLabel clueTitleLabel = new JLabel("<단서 이름>");
     private final JLabel hintLabel = new JLabel("문서 속 핵심 구절에 마우스를 올리면 밑줄이 표시됩니다. 클릭해서 단서를 수집하세요.");
     private final JTextPane clueTextPane = new JTextPane();
-    private final JButton btnBackToRoom = new JButton("메인으로 돌아가기");
+    private final JButton btnBackToRoom = new JButton("현장으로 돌아가기");
     private final JButton btnBackToLetters = new JButton("편지 세 통으로");
     private final JButton btnOpenNotebook = new JButton("수집한 단서 확인");
 

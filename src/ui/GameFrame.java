@@ -476,7 +476,7 @@ public class GameFrame extends JFrame {
         endingPanel.setRetryAvailable(false);   // 수사를 안 했으니 '다시추리'는 숨김
         endingPanel.showEnding(
                 EndingCollection.titleOf(EndingCollection.REFUSED),
-                "의뢰인: \"아... 그렇습니까. 하긴, 모든 미스터리가 반드시 해답을 얻어야 하는 것은 아니겠지요.그렇다면 이 사건은 영영 미궁 속에 남겨두도록 하겠습니다. \"\n\n"
+                "의뢰인: \"아... 그렇습니까. \n 하긴, 모든 미스터리가 반드시 해답을 얻어야 하는 것은 아니겠지요. \n 그렇다면 이 사건은 영영 미궁 속에 남겨두도록 하겠습니다... \"\n\n"
                         + "음... 당신은 매정한 탐정입니다.\n\n"
                         + "— THE END. 무관심한 목격자 —",
                 false, null);
