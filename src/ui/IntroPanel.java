@@ -7,12 +7,16 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
+import java.awt.Insets;
 import java.awt.RenderingHints;
+import java.util.Map;
 import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 
 public class IntroPanel extends JPanel {
@@ -77,7 +81,11 @@ public class IntroPanel extends JPanel {
         bottom.add(btnStart);
 
         add(header, BorderLayout.NORTH);
-        add(quote, BorderLayout.CENTER);
+        JPanel center = new JPanel(new BorderLayout(0, 10));
+        center.setOpaque(false);
+        center.add(quote, BorderLayout.CENTER);
+        center.add(createCollectionPanel(), BorderLayout.SOUTH);
+        add(center, BorderLayout.CENTER);
         add(bottom, BorderLayout.SOUTH);
 
         btnIntro.addActionListener(e -> {
@@ -89,9 +97,54 @@ public class IntroPanel extends JPanel {
         });
 
         btnStart.addActionListener(e -> {
-            gameFrame.appendLog("의뢰서를 확인하고 1일차 현장 수사를 시작합니다.");
-            gameFrame.showCard(GameFrame.CARD_ROOM);
+            Object[] opts = {"예", "아니오"};
+            int choice = JOptionPane.showOptionDialog(
+                    this, "수사를 시작하시겠습니까?", "의뢰 수락",
+                    JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE,
+                    null, opts, opts[0]);
+
+            if (choice == 0) {                       // 예
+                gameFrame.appendLog("의뢰서를 확인하고 1일차 현장 수사를 시작합니다.");
+                gameFrame.showCard(GameFrame.CARD_ROOM);
+            } else if (choice == 1) {                // 아니오
+                gameFrame.showRefusalEnding();
+            }
+            // choice == -1 (창을 X로 닫음)은 아무것도 안 함
         });
+    }
+
+    /** 지금까지 본 엔딩 목록. 못 본 엔딩은 ???로 가린다. */
+    private JPanel createCollectionPanel() {
+        StringBuilder sb = new StringBuilder();
+        for (Map.Entry<String, String> entry : EndingCollection.titles().entrySet()) {
+            if (sb.length() > 0) {
+                sb.append("\n");
+            }
+            if (EndingCollection.isUnlocked(entry.getKey())) {
+                sb.append("✔  ").append(entry.getValue());
+            } else {
+                sb.append("? (아직 수집하지 못한 엔딩)");
+            }
+        }
+
+        JTextArea list = new JTextArea(sb.toString());
+        list.setEditable(false);
+        list.setFocusable(false);
+        list.setOpaque(false);
+        list.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        list.setForeground(new Color(238, 220, 180));
+        list.setMargin(new Insets(6, 14, 6, 14));
+
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setOpaque(false);
+        panel.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(new Color(176, 132, 72), 1),
+                "수집한 엔딩 (" + EndingCollection.unlockedCount() + " / " + EndingCollection.total() + ")",
+                0, 0,
+                new Font("SansSerif", Font.BOLD, 12),
+                new Color(238, 208, 152)));
+        panel.add(list, BorderLayout.CENTER);
+        return panel;
     }
 
     private void styleMainButton(JButton btn) {

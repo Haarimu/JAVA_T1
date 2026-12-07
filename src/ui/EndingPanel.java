@@ -5,6 +5,8 @@ import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -12,6 +14,7 @@ import java.awt.Image;
 import java.awt.Insets;
 import java.awt.RenderingHints;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -33,6 +36,7 @@ public class EndingPanel extends JPanel {
     private final JLabel endingTitleLabel = new JLabel("엔딩 대기 중", SwingConstants.CENTER);
     private final JTextArea endingBodyArea = new JTextArea(3, 50);
     private final JButton btnRetryTruth = new JButton("다시추리");
+    private final JButton btnBackToTitle = new JButton("메인 화면으로");
 
     private Image panelBgImage;
 
@@ -50,12 +54,19 @@ public class EndingPanel extends JPanel {
         }
 
         styleRetryButton(btnRetryTruth);
+        styleRetryButton(btnBackToTitle);
+        btnBackToTitle.setBackground(PAPER_BG);   // 주 버튼(다시추리)과 구분되도록 종이색
 
-        JPanel centerSpacer = new JPanel();
-        centerSpacer.setOpaque(false);
+        // 제목은 맨 위가 아니라 설명창 위쪽 빈 공간의 가운데에 둔다
+        JPanel centerTitle = new JPanel(new GridBagLayout());
+        centerTitle.setOpaque(false);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridx = 0;
+        gbc.weightx = 1.0;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        centerTitle.add(createTopTitle(), gbc);
 
-        add(createTopTitle(), BorderLayout.NORTH);
-        add(centerSpacer, BorderLayout.CENTER);
+        add(centerTitle, BorderLayout.CENTER);
         add(createLowerSection(), BorderLayout.SOUTH);
 
         bindEvents();
@@ -87,15 +98,23 @@ public class EndingPanel extends JPanel {
     }
 
     private JPanel createTopTitle() {
-        JPanel top = new JPanel(new BorderLayout());
-        top.setOpaque(true);
-        top.setBackground(DARK_PANEL_BG);
+        // 배경을 살짝 비치게(반투명) 직접 칠한다. 투명도는 아래 Color의 마지막 값(0~255, 작을수록 투명)
+        JPanel top = new JPanel(new BorderLayout()) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                g.setColor(getBackground());
+                g.fillRect(0, 0, getWidth(), getHeight());
+                super.paintComponent(g);
+            }
+        };
+        top.setOpaque(false);
+        top.setBackground(new Color(28, 17, 10, 140));
         top.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BRASS_BORDER, 1),
-                BorderFactory.createEmptyBorder(6, 12, 6, 12)
+                BorderFactory.createEmptyBorder(10, 14, 10, 14)
         ));
 
-        endingTitleLabel.setFont(new Font("Serif", Font.BOLD, 18));
+        endingTitleLabel.setFont(new Font("Serif", Font.BOLD, 24));
         endingTitleLabel.setForeground(new Color(248, 232, 198));
         top.add(endingTitleLabel, BorderLayout.CENTER);
         return top;
@@ -108,20 +127,22 @@ public class EndingPanel extends JPanel {
         endingBodyArea.setEditable(false);
         endingBodyArea.setLineWrap(true);
         endingBodyArea.setWrapStyleWord(true);
-        endingBodyArea.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        endingBodyArea.setMargin(new Insets(10, 14, 10, 14));
+        endingBodyArea.setFont(new Font("SansSerif", Font.PLAIN, 15));
+        endingBodyArea.setMargin(new Insets(10, 16, 10, 16));
         endingBodyArea.setOpaque(true);
         endingBodyArea.setBackground(PAPER_BG);
         endingBodyArea.setForeground(INK_DARK);
 
         JScrollPane descScroll = new JScrollPane(endingBodyArea);
-        descScroll.setPreferredSize(new Dimension(0, 96));
+        descScroll.setPreferredSize(new Dimension(0, 145));
         descScroll.setOpaque(false);
         descScroll.getViewport().setOpaque(false);
         descScroll.setBorder(createBrassTitle("엔딩 설명"));
 
         JPanel rightBtnPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 2));
         rightBtnPanel.setOpaque(false);
+        rightBtnPanel.add(btnBackToTitle);
+        rightBtnPanel.add(Box.createHorizontalStrut(8));
         rightBtnPanel.add(btnRetryTruth);
 
         lower.add(descScroll, BorderLayout.CENTER);
@@ -131,6 +152,12 @@ public class EndingPanel extends JPanel {
 
     private void bindEvents() {
         btnRetryTruth.addActionListener(e -> gameFrame.retryFinalTruth());
+        btnBackToTitle.addActionListener(e -> gameFrame.restartToTitle());
+    }
+
+    /** '다시추리' 버튼을 보이거나 숨긴다 (의뢰 거절 엔딩에서는 숨김). */
+    public void setRetryAvailable(boolean available) {
+        btnRetryTruth.setVisible(available);
     }
 
     public void showEnding(String title, String body, boolean isTrueEnding, String photoCaption) {
