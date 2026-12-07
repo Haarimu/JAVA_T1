@@ -2,12 +2,13 @@ package ui;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GridLayout;
 import java.awt.Image;
-import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.util.Map;
 import javax.swing.BorderFactory;
@@ -16,11 +17,17 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 
+/**
+ * 시작 화면. 두 가지 모드로 동작한다.
+ *  - 최초 실행(GameSession.hasSeenIntro() == false):
+ *      게임 시작하기 → 사건 브리핑 팝업 → 수사 시작하기 → "수사를 시작하시겠습니까?" (수락/거절)
+ *  - 재시작(이미 사건 소개를 본 뒤):
+ *      [새로운 수사] 바로 수사 시작 / [이전 사건 기록] 본 엔딩 목록 보기 / [의뢰 거절하기] 거절 엔딩
+ */
 public class IntroPanel extends JPanel {
-    // 팝업(브리핑)에 보여줄 안내문. 기존 시작 화면에 있던 내용 그대로.
+    // 팝업(브리핑)에 보여줄 안내문.
     private static final String BRIEFING_TEXT =
             "[사건 배경]\n"
                     + "안개가 자주 내려앉는 오래된 항구 도시, 그 골목 안쪽에는 세월의 흔적이 쌓인 작은 골동품 가게가 있습니다.\n"
@@ -38,8 +45,17 @@ public class IntroPanel extends JPanel {
                     + "4. 최종 추리: 4일차 수사를 마친 뒤 네 가지 질문에 답해 진실에 도달하세요.";
 
     private final GameFrame gameFrame;
+
+    // 최초 실행용 버튼
     private final JButton btnIntro = new JButton("게임 시작하기");      // 1단계: 브리핑 팝업을 띄움
     private final JButton btnStart = new JButton("수사 시작하기 →");    // 2단계: 팝업을 닫은 뒤에만 보임
+    // 재시작용 버튼
+    private final JButton btnNew = new JButton("새로운 수사");
+    private final JButton btnRecords = new JButton("이전 사건 기록");
+    private final JButton btnRefuse = new JButton("의뢰 거절하기");     // 재시작 후에도 거절 엔딩을 볼 수 있게
+    private final JButton btnBack = new JButton("돌아가기");           // 기록 화면에서 메뉴로
+
+    private final JPanel collectionPanel;
     private Image backgroundImage;
 
     public IntroPanel(GameFrame gameFrame) {
@@ -65,35 +81,57 @@ public class IntroPanel extends JPanel {
         header.add(titleLabel, BorderLayout.NORTH);
         header.add(subTitleLabel, BorderLayout.SOUTH);
 
-        // 안내문이 팝업으로 빠진 자리: 분위기용 문구 (필요 없으면 이 라벨과 add(quote...)를 지우면 됨)
         JLabel quote = new JLabel("\"그 물건은 아직 그곳에 있습니까?\"", SwingConstants.CENTER);
         quote.setFont(new Font("Serif", Font.ITALIC, 24));
         quote.setForeground(new Color(238, 220, 180));
 
-        styleMainButton(btnIntro);
-        styleMainButton(btnStart);
-        btnStart.setVisible(false);   // 브리핑을 읽기 전에는 숨김
+        // 본 엔딩 목록은 '이전 사건 기록'을 눌렀을 때만 보인다.
+        collectionPanel = createCollectionPanel();
 
-        // FlowLayout은 보이지 않는 버튼은 자리를 차지하지 않아서, 두 버튼이 같은 자리에 번갈아 나온다.
+        JPanel center = new JPanel(new BorderLayout(0, 10));
+        center.setOpaque(false);
+        center.add(quote, BorderLayout.CENTER);
+        center.add(collectionPanel, BorderLayout.SOUTH);
+
+        for (JButton b : new JButton[]{btnIntro, btnStart, btnNew, btnRecords, btnRefuse, btnBack}) {
+            styleMainButton(b);
+        }
+
+        // FlowLayout은 보이지 않는 버튼은 자리를 차지하지 않아서, 모드에 맞는 버튼만 보인다.
         JPanel bottom = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 6));
         bottom.setOpaque(false);
         bottom.add(btnIntro);
         bottom.add(btnStart);
+        bottom.add(btnNew);
+        bottom.add(btnRecords);
+        bottom.add(btnRefuse);
+        bottom.add(btnBack);
 
         add(header, BorderLayout.NORTH);
-        JPanel center = new JPanel(new BorderLayout(0, 10));
-        center.setOpaque(false);
-        center.add(quote, BorderLayout.CENTER);
-        center.add(createCollectionPanel(), BorderLayout.SOUTH);
         add(center, BorderLayout.CENTER);
         add(bottom, BorderLayout.SOUTH);
 
+        // 최초 실행인지, 재시작인지에 따라 처음 보이는 버튼이 다르다.
+        boolean returning = GameSession.hasSeenIntro();
+        btnIntro.setVisible(!returning);
+        btnStart.setVisible(false);
+        btnNew.setVisible(returning);
+        btnRecords.setVisible(returning);
+        btnRefuse.setVisible(returning);
+        btnBack.setVisible(false);
+        collectionPanel.setVisible(false);
+
+        bindEvents(bottom);
+    }
+
+    private void bindEvents(JPanel bottom) {
+        // ── 최초 실행 흐름 ──
         btnIntro.addActionListener(e -> {
             BriefingDialog.show(this, BRIEFING_TEXT);   // 확인 버튼을 누를 때까지 여기서 멈춤
+            GameSession.markIntroSeen();                // 사건 소개를 읽었음을 기억
             btnIntro.setVisible(false);
             btnStart.setVisible(true);
-            bottom.revalidate();
-            bottom.repaint();
+            refresh(bottom);
         });
 
         btnStart.addActionListener(e -> {
@@ -111,29 +149,70 @@ public class IntroPanel extends JPanel {
             }
             // choice == -1 (창을 X로 닫음)은 아무것도 안 함
         });
+
+        // ── 재시작 흐름 ──
+        btnNew.addActionListener(e -> {
+            gameFrame.appendLog("새로운 수사를 시작합니다.");
+            gameFrame.showCard(GameFrame.CARD_ROOM);     // 사건 소개/수락 확인 없이 바로 수사
+        });
+
+        btnRefuse.addActionListener(e -> gameFrame.showRefusalEnding());   // 확인창 없이 바로 거절 엔딩
+
+        btnRecords.addActionListener(e -> {
+            btnNew.setVisible(false);
+            btnRecords.setVisible(false);
+            btnRefuse.setVisible(false);
+            btnBack.setVisible(true);
+            collectionPanel.setVisible(true);
+            refresh(bottom);
+        });
+
+        btnBack.addActionListener(e -> {
+            btnBack.setVisible(false);
+            collectionPanel.setVisible(false);
+            btnNew.setVisible(true);
+            btnRecords.setVisible(true);
+            btnRefuse.setVisible(true);
+            refresh(bottom);
+        });
     }
 
-    /** 지금까지 본 엔딩 목록. 못 본 엔딩은 ???로 가린다. */
+    private void refresh(JPanel bottom) {
+        bottom.revalidate();
+        bottom.repaint();
+        revalidate();
+        repaint();
+    }
+
+    /** 지금까지 본 엔딩 목록. 본 엔딩은 눌러서 다시 볼 수 있고, 못 본 엔딩은 ???로 가린다. */
     private JPanel createCollectionPanel() {
-        StringBuilder sb = new StringBuilder();
+        JPanel list = new JPanel(new GridLayout(0, 1, 0, 2));
+        list.setOpaque(false);
+        list.setBorder(BorderFactory.createEmptyBorder(6, 14, 6, 14));
+
         for (Map.Entry<String, String> entry : EndingCollection.titles().entrySet()) {
-            if (sb.length() > 0) {
-                sb.append("\n");
-            }
-            if (EndingCollection.isUnlocked(entry.getKey())) {
-                sb.append("✔  ").append(entry.getValue());
+            final String endingId = entry.getKey();
+
+            if (EndingCollection.isUnlocked(endingId)) {
+                JButton row = new JButton("✔  " + entry.getValue() + "   (클릭하면 다시 보기)");
+                row.setHorizontalAlignment(SwingConstants.LEFT);
+                row.setContentAreaFilled(false);
+                row.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 0));
+                row.setMargin(new java.awt.Insets(0, 0, 0, 0));
+                row.setFocusPainted(false);
+                row.setFont(new Font("SansSerif", Font.BOLD, 13));
+                row.setForeground(new Color(255, 232, 178));
+                row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+                row.addActionListener(e -> gameFrame.showSavedEnding(endingId));
+                list.add(row);
             } else {
-                sb.append("? (아직 수집하지 못한 엔딩)");
+                JLabel row = new JLabel("?  ??? (아직 보지 못한 엔딩)");
+                row.setFont(new Font("SansSerif", Font.PLAIN, 13));
+                row.setForeground(new Color(150, 135, 108));
+                row.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 0));
+                list.add(row);
             }
         }
-
-        JTextArea list = new JTextArea(sb.toString());
-        list.setEditable(false);
-        list.setFocusable(false);
-        list.setOpaque(false);
-        list.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        list.setForeground(new Color(238, 220, 180));
-        list.setMargin(new Insets(6, 14, 6, 14));
 
         JPanel panel = new JPanel(new BorderLayout());
         panel.setOpaque(false);
