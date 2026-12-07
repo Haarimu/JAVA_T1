@@ -13,6 +13,7 @@ import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 import javax.swing.ImageIcon;
 import javax.swing.border.TitledBorder;
+import javax.swing.JOptionPane;
 import logic.InvestigationBoard;
 
 public class BoardPanel extends JPanel {
@@ -39,22 +40,22 @@ public class BoardPanel extends JPanel {
 
     private static final Map<String, String> RULE_LABELS = new LinkedHashMap<>();
     static {
-        RULE_LABELS.put("C01","① 매년 같은 문장의 편지가 다른 이름으로 온 이유는?" );
-        RULE_LABELS.put("C02","② 세 발신인 사이에는 어떤 연결고리가 있는가?" );
-        RULE_LABELS.put("C03","③ 편지가 꼭 '10월 14일'에 발송된 까닭은 무엇인가?" );
-        RULE_LABELS.put("C04", "④ 에드먼드가 편지를 숨기고 보물을 찾으려 한 동기는?");
-        RULE_LABELS.put( "C05","⑤ 가게 장부와 숨겨진 두 통의 편지가 말해주는 사실은?");
-        RULE_LABELS.put("C06","⑥ 옛 극장의 은제 새장은 어떻게 이 가게에 왔는가?" );
-        RULE_LABELS.put("C07", "⑦ 은제 새장 받침대에는 어떤 비밀 장치가 숨어 있는가?");
+        RULE_LABELS.put("C01","① 에드먼드가 제시한 편지들의 특이점은 무엇인가?" );
+        RULE_LABELS.put("C02","② 에드먼드가 두 통의 편지를 숨겼다고 생각하는 근거는 무엇인가?" );
+        RULE_LABELS.put("C03","③ 발송인들이 편지를 보낸 이유를 숨긴다고 생각하는 까닭은 무엇인가?" );
+        RULE_LABELS.put("C04","④ 편지가 백조좌 극장과 관련이 있다고 생각하는 이유는 무엇인가?");
+        RULE_LABELS.put("C05","⑤ 가게 장부가 말해주는 사실은?");
+        RULE_LABELS.put("C06","⑥ 옛 극장의 은제 새장이 편지와 관련된다고 생각하는 이유는 무엇인가?" );
+        RULE_LABELS.put("C07","⑦ 은제 새장에는 어떠한 비밀이 숨겨져 있는가?");
         RULE_LABELS.put("C08","⑧ 다섯 번째 편지와 새장 속 물건이 가리키는 진실은?" );
     }
 
     private static final Map<String, Integer> KEYWORD_MAX_USES = new LinkedHashMap<>();
     static {
-        KEYWORD_MAX_USES.put("K01", 2);
+        KEYWORD_MAX_USES.put("K01", 1);
         KEYWORD_MAX_USES.put("K02", 1);
         KEYWORD_MAX_USES.put("K03", 1);
-        KEYWORD_MAX_USES.put("K04", 1);
+        KEYWORD_MAX_USES.put("K04", 3);
         KEYWORD_MAX_USES.put("K05", 1);
         KEYWORD_MAX_USES.put("K06", 1);
         KEYWORD_MAX_USES.put("K07", 1);
@@ -63,9 +64,9 @@ public class BoardPanel extends JPanel {
         KEYWORD_MAX_USES.put("K10", 1);
         KEYWORD_MAX_USES.put("K11", 1);
         KEYWORD_MAX_USES.put("K12", 1);
-        KEYWORD_MAX_USES.put("K13", 1);
+        KEYWORD_MAX_USES.put("K13", 2);
         KEYWORD_MAX_USES.put("K14", 1);
-        KEYWORD_MAX_USES.put("K15", 1);
+        KEYWORD_MAX_USES.put("K15", 2);
         KEYWORD_MAX_USES.put("K16", 1);
     }
     private static final Color PAPER_BG = new Color(246, 232, 202);
@@ -77,6 +78,12 @@ public class BoardPanel extends JPanel {
 
     // 키워드별 현재 사용 횟수 기록
     private final Map<String, Integer> keywordUsedCount = new HashMap<>();
+
+    // 문제별 오답 횟수 기록
+    private final Map<String, Integer> wrongAnswerCount = new HashMap<>();
+
+    // 힌트를 이미 출력한 문제 기록
+    private final Set<String> hintShown = new HashSet<>();
 
     private final GameFrame gameFrame;
     private InvestigationBoard board;
@@ -274,12 +281,56 @@ public class BoardPanel extends JPanel {
                 resultArea.setText("[연결 실패] 선택한 단서들만으로는 이 의문이 풀리지 않습니다. 다른 단서를 조합해 보세요.\n"
                         + "• 시도한 단서: " + readableSelected);
                 gameFrame.appendLog("추리 연결 실패: " + selectedRuleLabel);
+
+                // 오답 횟수를 기록하고, 3회째에 힌트 출력
+                handleWrongAnswer(ruleId);
             }
 
             selectedKeywordIds.clear();
             gameFrame.refreshAllAfterAction();
             rebuildKeywordButtons();
         });
+    }
+
+    // 문제별 오답 횟수를 계산하고 3회째에 힌트를 한 번 출력
+    private void handleWrongAnswer(String ruleId) {
+        int count = wrongAnswerCount.getOrDefault(ruleId, 0) + 1;
+        wrongAnswerCount.put(ruleId, count);
+
+        if (count >= 3 && !hintShown.contains(ruleId)) {
+            hintShown.add(ruleId);
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    getHintMessage(ruleId),
+                    "힌트",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+        }
+    }
+
+    // 추리 문제 ID에 맞는 힌트 문장을 반환
+    private String getHintMessage(String ruleId) {
+        switch (ruleId) {
+            case "C01":
+                return "첫 번째 힌트: 지금까지 살펴보았던 편지들을 떠올려 보자.";
+            case "C02":
+                return "두 번째 힌트: 숨겨진 편지의 내용에 무어라 적혀있을까?";
+            case "C03":
+                return "세 번째 힌트: 발송인들의 증언을 떠올려 보자.";
+            case "C04":
+                return "네 번째 힌트: 편지에 백조좌 극장과 관련된 정보가 있을까?";
+            case "C05":
+                return "다섯 번째 힌트: 누군가 무언가를 숨기고 있다.";
+            case "C06":
+                return "여섯 번째 힌트: 은제 새장은 왜 가게에 있었을까?";
+            case "C07":
+                return "일곱 번째 힌트: 새장은 예로부터 무언가를 묶어두기 위해 존재했다.";
+            case "C08":
+                return "여덟 번째 힌트: 새장 안에 무엇이 있는지 궁금하지 않나?";
+            default:
+                return "아직 준비된 힌트가 없습니다.";
+        }
     }
     private boolean isKeywordExhausted(String keywordId) {
         int maxUses = KEYWORD_MAX_USES.getOrDefault(keywordId, 1);

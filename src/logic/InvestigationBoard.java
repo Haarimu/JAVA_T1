@@ -60,7 +60,7 @@ public class InvestigationBoard implements Verifiable {
             "매년 동일한 날짜와 문장");
 
         addRule("C02",
-            Set.of("K03", "K05"),
+            Set.of("K03", "K05", "K11", "K12"),
             "복수의 발신인이 존재한다.");
 
         addRule("C03",
@@ -68,7 +68,7 @@ public class InvestigationBoard implements Verifiable {
             "세 사람은 극장과 관련되어 있다.");
 
         addRule("C04",
-            Set.of("K01", "K09"),
+            Set.of("K04", "K09"),
             "마지막 공연 기념일");
 
         addRule("C05",
@@ -76,11 +76,11 @@ public class InvestigationBoard implements Verifiable {
             "에드먼드가 말한 내용과 다르다. 숨겨진 편지가 두 통 존재한다.");
 
         addRule("C06",
-            Set.of("K11", "K12"),
+            Set.of("K04", "K13", "K14"),
             "자기 발송과 보물 은폐 정황");
 
         addRule("C07",
-            Set.of("K13", "K14"),
+            Set.of("K13", "K15"),
             "기억을 보존하는 물건");
 
         addRule("C08",
