@@ -41,7 +41,7 @@ public class EndingPanel extends JPanel {
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(14, 18, 10, 18));
 
-        ImageIcon bgIcon = new ImageIcon("resources/ending_bg.png");
+        ImageIcon bgIcon = new ImageIcon("resources/truth_bg.png");
         if (bgIcon.getIconWidth() <= 0) {
             bgIcon = new ImageIcon("resources/office_bg.png");
         }
